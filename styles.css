@@ -85,6 +85,10 @@ a {
   text-decoration: none;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .container {
   width: 100%;
   max-width: var(--max-width);
@@ -360,7 +364,7 @@ a {
 .hero-main {
   position: relative;
   z-index: 2;
-  padding: 76px 0 54px;
+  padding: 76px 28px 54px;
 }
 
 .hero-content {
@@ -1161,28 +1165,34 @@ a {
 
 .badge-stack {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
 }
 
 .cat-tag {
-  font-size: 0.64rem;
+  font-size: 0.61rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  padding: 4px 10px;
+  padding: 4px 8px;
   border-radius: var(--radius-pill);
-  background: rgba(15, 14, 13, 0.72);
+  background: rgba(15, 14, 13, 0.74);
   color: #f6f2ea;
   backdrop-filter: blur(8px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .new-tag {
-  font-size: 0.63rem;
+  flex-shrink: 0;
+  font-size: 0.61rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  padding: 4px 9px;
+  padding: 4px 8px;
   border-radius: var(--radius-pill);
   background: var(--gold-light);
   color: #110f0d;
@@ -1553,11 +1563,12 @@ a {
 }
 
 .modal-details {
-  padding: 34px 30px 30px;
+  padding: 26px 28px 24px;
+  max-height: 92vh;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 13px;
 }
 
 .modal-kicker {
@@ -1566,6 +1577,7 @@ a {
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--gold);
+  padding-right: 42px;
 }
 
 .modal-title {
