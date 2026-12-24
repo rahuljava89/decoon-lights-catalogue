@@ -1,0 +1,854 @@
+/* ==========================================================================
+   DECOON Lights — Static Product Catalogue Application Logic
+   Zero-dependency vanilla JavaScript with fast client-side search & filters
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  const PAGE_SIZE = 36;
+  const WHATSAPP_NUMBER = "919814441802";
+  const STORAGE_KEY = "decoon_lights_shortlist_v1";
+
+  const state = {
+    brand: null,
+    categories: [],
+    products: [],
+    filtered: [],
+    selectedCategory: "All",
+    selectedFinish: "all",
+    selectedPrice: "all",
+    sortBy: "featured",
+    searchQuery: "",
+    visibleCount: PAGE_SIZE,
+    activeVariantIndex: new Map(), // productId -> variantIdx
+    shortlist: loadShortlist(), // array of { id, variantIdx }
+    modalProduct: null,
+  };
+
+  // DOM References
+  const el = {
+    searchInput: document.getElementById("searchInput"),
+    searchClearBtn: document.getElementById("searchClearBtn"),
+    shortlistToggleBtn: document.getElementById("shortlistToggleBtn"),
+    shortlistBadge: document.getElementById("shortlistBadge"),
+    metricTotal: document.getElementById("metricTotal"),
+    metricCategories: document.getElementById("metricCategories"),
+    collectionsGrid: document.getElementById("collectionsGrid"),
+    categoryPills: document.getElementById("categoryPills"),
+    finishFilter: document.getElementById("finishFilter"),
+    priceFilter: document.getElementById("priceFilter"),
+    sortSelect: document.getElementById("sortSelect"),
+    resultsSummary: document.getElementById("resultsSummary"),
+    resetFiltersBtn: document.getElementById("resetFiltersBtn"),
+    productGrid: document.getElementById("productGrid"),
+    emptyState: document.getElementById("emptyState"),
+    emptyResetBtn: document.getElementById("emptyResetBtn"),
+    loadMoreWrap: document.getElementById("loadMoreWrap"),
+    loadMoreInfo: document.getElementById("loadMoreInfo"),
+    loadMoreBtn: document.getElementById("loadMoreBtn"),
+    footerCategories: document.getElementById("footerCategories"),
+
+    // Modal
+    modal: document.getElementById("productModal"),
+    modalCloseBtn: document.getElementById("modalCloseBtn"),
+    modalVisual: document.getElementById("modalVisual"),
+    modalStage: document.getElementById("modalStage"),
+    modalMainImg: document.getElementById("modalMainImg"),
+    modalThumbs: document.getElementById("modalThumbs"),
+    modalCategory: document.getElementById("modalCategory"),
+    modalTitle: document.getElementById("modalTitle"),
+    modalPrice: document.getElementById("modalPrice"),
+    modalPriceNote: document.getElementById("modalPriceNote"),
+    modalVariantsSection: document.getElementById("modalVariantsSection"),
+    modalVariantsList: document.getElementById("modalVariantsList"),
+    modalSpecsList: document.getElementById("modalSpecsList"),
+    modalWhatsappBtn: document.getElementById("modalWhatsappBtn"),
+    modalShortlistBtn: document.getElementById("modalShortlistBtn"),
+    modalCopyBtn: document.getElementById("modalCopyBtn"),
+
+    // Drawer
+    drawer: document.getElementById("shortlistDrawer"),
+    drawerCloseBtn: document.getElementById("drawerCloseBtn"),
+    drawerBody: document.getElementById("drawerBody"),
+    drawerCount: document.getElementById("drawerCount"),
+    drawerTotal: document.getElementById("drawerTotal"),
+    drawerWhatsappBtn: document.getElementById("drawerWhatsappBtn"),
+    drawerClearBtn: document.getElementById("drawerClearBtn"),
+
+    toast: document.getElementById("toast"),
+  };
+
+  /* ------------------------------------------------------------------------
+     Helpers
+     ------------------------------------------------------------------------ */
+  function formatINR(amount) {
+    if (amount === null || amount === undefined || Number.isNaN(amount)) {
+      return "Price on Request";
+    }
+    return "₹" + Number(amount).toLocaleString("en-IN");
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function loadShortlist() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = JSON.parse(raw || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveShortlist() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.shortlist));
+    } catch {
+      // Ignore storage quota issues
+    }
+    updateShortlistBadge();
+  }
+
+  function isShortlisted(productId) {
+    return state.shortlist.some((item) => item.id === productId);
+  }
+
+  function getActiveVariant(product) {
+    const idx = state.activeVariantIndex.get(product.id) || 0;
+    const variants = product.variants || [];
+    return variants[idx] || { model: product.model, size: "", color: product.color, price: product.price };
+  }
+
+  function buildWhatsAppUrl(product, variant) {
+    const v = variant || getActiveVariant(product);
+    const modelStr = v.model || product.model;
+    const sizeStr = v.size && !modelStr.includes(v.size) ? ` (${v.size})` : "";
+    const priceStr = v.price !== null && v.price !== undefined ? formatINR(v.price) : "Price on Request";
+    const msg = [
+      "Hello DECOON Lights,",
+      `I would like to enquire about:`,
+      `• Model: ${modelStr}${sizeStr}`,
+      `• Category: ${product.category}`,
+      product.color ? `• Finish: ${product.color}` : null,
+      `• Listed Price: ${priceStr}`,
+      "Please share availability and best quote.",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+  }
+
+  let toastTimer = null;
+  function showToast(message) {
+    el.toast.textContent = message;
+    el.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2400);
+  }
+
+  /* ------------------------------------------------------------------------
+     Initialization & Data Loading
+     ------------------------------------------------------------------------ */
+  async function init() {
+    try {
+      const res = await fetch("data/products.json");
+      if (!res.ok) throw new Error("Failed to load products.json");
+      const data = await res.json();
+
+      state.brand = data.brand;
+      state.categories = data.categories || [];
+      state.products = (data.products || []).map((p, idx) => ({
+        ...p,
+        _order: idx,
+        _search: [
+          p.model,
+          p.name,
+          p.category,
+          p.collection,
+          p.color,
+          p.specs,
+          ...(p.variants || []).map((v) => `${v.model} ${v.size} ${v.color}`),
+        ]
+          .join(" ")
+          .toLowerCase(),
+      }));
+
+      el.metricTotal.textContent = state.products.length.toLocaleString("en-IN");
+      el.metricCategories.textContent = String(state.categories.length);
+
+      populateFinishFilter();
+      renderCollections();
+      renderCategoryPills();
+      renderFooterCategories();
+      updateShortlistBadge();
+
+      // Support URL hash / query param (?category=Chandeliers)
+      const params = new URLSearchParams(window.location.search);
+      const urlCat = params.get("category");
+      if (urlCat && state.categories.some((c) => c.name.toLowerCase() === urlCat.toLowerCase())) {
+        state.selectedCategory = state.categories.find((c) => c.name.toLowerCase() === urlCat.toLowerCase()).name;
+      }
+
+      applyFilters();
+      bindEvents();
+    } catch (err) {
+      console.error(err);
+      el.resultsSummary.textContent = "Unable to load catalogue data. Please refresh the page.";
+    }
+  }
+
+  function populateFinishFilter() {
+    const counts = new Map();
+    const majorFinishes = [
+      "Gold",
+      "Black",
+      "Antique Brass",
+      "Chrome",
+      "Rose Gold",
+      "White",
+      "Warm White",
+      "Brass",
+      "Copper",
+      "Amber Glass",
+      "Smoke Glass",
+    ];
+    for (const finish of majorFinishes) {
+      const low = finish.toLowerCase();
+      const n = state.products.filter((p) => (p.color || "").toLowerCase().includes(low)).length;
+      if (n >= 2) counts.set(finish, n);
+    }
+    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    el.finishFilter.innerHTML =
+      `<option value="all">All Finishes</option>` +
+      sorted
+        .map(([name, n]) => `<option value="${escapeHtml(name.toLowerCase())}">${escapeHtml(name)} (${n})</option>`)
+        .join("");
+  }
+
+  /* ------------------------------------------------------------------------
+     Rendering Sections
+     ------------------------------------------------------------------------ */
+  function renderCollections() {
+    el.collectionsGrid.innerHTML = state.categories
+      .map((cat) => {
+        const isActive = state.selectedCategory === cat.name;
+        const fromPrice = cat.minPrice ? `From ${formatINR(cat.minPrice)}` : `${cat.count} designs`;
+        return `
+          <button type="button" class="collection-card ${isActive ? "active" : ""}" data-category="${escapeHtml(cat.name)}">
+            <div class="collection-thumb" data-tone="${escapeHtml(cat.coverTone || "ambient")}">
+              <img src="${escapeHtml(cat.coverImage)}" alt="${escapeHtml(cat.name)}" loading="lazy" decoding="async" />
+            </div>
+            <span class="collection-name">${escapeHtml(cat.name)}</span>
+            <span class="collection-meta">${cat.count} items &bull; ${escapeHtml(fromPrice)}</span>
+          </button>
+        `;
+      })
+      .join("");
+  }
+
+  function renderCategoryPills() {
+    const allPill = `
+      <button type="button" class="pill-btn ${state.selectedCategory === "All" ? "active" : ""}" data-category="All" role="tab" aria-selected="${state.selectedCategory === "All"}">
+        All <span class="pill-count">${state.products.length}</span>
+      </button>
+    `;
+    const catPills = state.categories
+      .map(
+        (cat) => `
+      <button type="button" class="pill-btn ${state.selectedCategory === cat.name ? "active" : ""}" data-category="${escapeHtml(cat.name)}" role="tab" aria-selected="${state.selectedCategory === cat.name}">
+        ${escapeHtml(cat.name)} <span class="pill-count">${cat.count}</span>
+      </button>
+    `
+      )
+      .join("");
+    el.categoryPills.innerHTML = allPill + catPills;
+  }
+
+  function renderFooterCategories() {
+    el.footerCategories.innerHTML = state.categories
+      .map(
+        (cat) =>
+          `<li><a href="#catalogue" data-footer-cat="${escapeHtml(cat.name)}">${escapeHtml(cat.name)} (${cat.count})</a></li>`
+      )
+      .join("");
+  }
+
+  /* ------------------------------------------------------------------------
+     Filtering & Sorting
+     ------------------------------------------------------------------------ */
+  function applyFilters(resetPagination = true) {
+    if (resetPagination) {
+      state.visibleCount = PAGE_SIZE;
+    }
+
+    const q = state.searchQuery.trim().toLowerCase();
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+
+    let list = state.products.filter((p) => {
+      if (state.selectedCategory !== "All" && p.category !== state.selectedCategory) {
+        return false;
+      }
+      if (state.selectedFinish !== "all") {
+        if (!(p.color || "").toLowerCase().includes(state.selectedFinish)) {
+          return false;
+        }
+      }
+      if (state.selectedPrice !== "all") {
+        if (state.selectedPrice === "request") {
+          if (p.price !== null) return false;
+        } else {
+          if (p.price === null) return false;
+          const [lo, hi] = state.selectedPrice.split("-").map(Number);
+          if (p.price < lo || p.price > hi) return false;
+        }
+      }
+      if (tokens.length > 0) {
+        for (const t of tokens) {
+          if (!p._search.includes(t)) return false;
+        }
+      }
+      return true;
+    });
+
+    // Sort
+    if (state.sortBy === "price-asc") {
+      list = [...list].sort((a, b) => {
+        if (a.price === null && b.price === null) return a._order - b._order;
+        if (a.price === null) return 1;
+        if (b.price === null) return -1;
+        return a.price - b.price;
+      });
+    } else if (state.sortBy === "price-desc") {
+      list = [...list].sort((a, b) => {
+        if (a.price === null && b.price === null) return a._order - b._order;
+        if (a.price === null) return 1;
+        if (b.price === null) return -1;
+        return b.price - a.price;
+      });
+    } else if (state.sortBy === "model-asc") {
+      list = [...list].sort((a, b) => a.model.localeCompare(b.model, undefined, { numeric: true }));
+    }
+
+    state.filtered = list;
+    syncActiveCategoryUI();
+    renderProducts();
+  }
+
+  function syncActiveCategoryUI() {
+    el.collectionsGrid.querySelectorAll(".collection-card").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.category === state.selectedCategory);
+    });
+    el.categoryPills.querySelectorAll(".pill-btn").forEach((btn) => {
+      const active = btn.dataset.category === state.selectedCategory;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+
+    const hasActiveFilters =
+      state.selectedCategory !== "All" ||
+      state.selectedFinish !== "all" ||
+      state.selectedPrice !== "all" ||
+      state.searchQuery.trim() !== "";
+    el.resetFiltersBtn.classList.toggle("visible", hasActiveFilters);
+  }
+
+  function renderProductCard(p) {
+    const vIdx = state.activeVariantIndex.get(p.id) || 0;
+    const variants = p.variants || [];
+    const activeV = variants[vIdx] || { model: p.model, size: "", price: p.price };
+    const saved = isShortlisted(p.id);
+    const hasMultiVariants = variants.length > 1;
+
+    const priceHtml =
+      activeV.price !== null && activeV.price !== undefined
+        ? `<span class="price-value">${formatINR(activeV.price)}</span>${
+            hasMultiVariants ? `<span class="price-caption">${escapeHtml(activeV.size || activeV.model)}</span>` : ""
+          }`
+        : `<span class="price-request">Price on Request</span>`;
+
+    const variantsHtml = hasMultiVariants
+      ? `<div class="card-variants" data-product-id="${escapeHtml(p.id)}">
+          ${variants
+            .slice(0, 4)
+            .map((v, i) => {
+              const label = v.size || v.model.split("/").pop() || `Opt ${i + 1}`;
+              return `<button type="button" class="variant-chip ${i === vIdx ? "active" : ""}" data-variant-idx="${i}">${escapeHtml(label)}</button>`;
+            })
+            .join("")}
+          ${variants.length > 4 ? `<span class="variant-chip">+${variants.length - 4}</span>` : ""}
+        </div>`
+      : "";
+
+    return `
+      <article class="product-card" data-id="${escapeHtml(p.id)}">
+        <div class="product-media" data-tone="${escapeHtml(p.tone || "ambient")}" data-open-modal="${escapeHtml(p.id)}">
+          <div class="media-badges">
+            <span class="cat-tag">${escapeHtml(p.category)}</span>
+            <button type="button" class="fav-btn ${saved ? "saved" : ""}" data-toggle-shortlist="${escapeHtml(p.id)}" aria-label="${saved ? "Remove from quote list" : "Add to quote list"}" title="${saved ? "Saved in Quote List" : "Add to Quote List"}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="${saved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+              </svg>
+            </button>
+          </div>
+          <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" />
+          <span class="quick-view-hint">Quick View</span>
+        </div>
+
+        <div class="product-body">
+          <div class="product-model-row">
+            <h3 class="product-model" data-open-modal="${escapeHtml(p.id)}">${escapeHtml(p.model)}</h3>
+          </div>
+          ${p.color ? `<div class="product-finish">${escapeHtml(p.color)}</div>` : ""}
+          ${p.specs ? `<p class="product-specs">${escapeHtml(p.specs)}</p>` : ""}
+          ${variantsHtml}
+
+          <div class="product-footer">
+            <div class="price-block">${priceHtml}</div>
+            <a href="${escapeHtml(buildWhatsAppUrl(p, activeV))}" target="_blank" rel="noopener noreferrer" class="card-enquire-btn">
+              Enquire
+            </a>
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderProducts() {
+    const total = state.filtered.length;
+    const shown = Math.min(state.visibleCount, total);
+
+    const catLabel = state.selectedCategory === "All" ? "all collections" : state.selectedCategory;
+    el.resultsSummary.innerHTML =
+      total === 0
+        ? `No products matching your current filters.`
+        : `Showing <strong>${shown}</strong> of <strong>${total}</strong> fixtures in <strong>${escapeHtml(catLabel)}</strong>`;
+
+    if (total === 0) {
+      el.productGrid.innerHTML = "";
+      el.emptyState.hidden = false;
+      el.loadMoreWrap.hidden = true;
+      return;
+    }
+
+    el.emptyState.hidden = true;
+    const slice = state.filtered.slice(0, shown);
+    el.productGrid.innerHTML = slice.map(renderProductCard).join("");
+
+    if (shown < total) {
+      el.loadMoreWrap.hidden = false;
+      el.loadMoreInfo.textContent = `Viewed ${shown} of ${total} fixtures`;
+      el.loadMoreBtn.textContent = `Load More (${Math.min(PAGE_SIZE, total - shown)} more)`;
+    } else {
+      el.loadMoreWrap.hidden = true;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Lightbox Modal
+     ------------------------------------------------------------------------ */
+  function openModal(productId) {
+    const product = state.products.find((p) => p.id === productId);
+    if (!product) return;
+    state.modalProduct = product;
+
+    el.modalVisual.dataset.tone = product.tone || "ambient";
+    el.modalStage.classList.remove("zoomed");
+    el.modalMainImg.src = product.image;
+    el.modalMainImg.alt = product.name;
+
+    // Gallery thumbnails if product has 2+ photos
+    const gallery = product.gallery && product.gallery.length > 1 ? product.gallery : [];
+    if (gallery.length > 1) {
+      el.modalThumbs.hidden = false;
+      el.modalThumbs.innerHTML = gallery
+        .map(
+          (src, idx) => `
+        <button type="button" class="modal-thumb-btn ${idx === 0 ? "active" : ""}" data-thumb-src="${escapeHtml(src)}">
+          <img src="${escapeHtml(src)}" alt="${escapeHtml(product.name)} view ${idx + 1}" />
+        </button>
+      `
+        )
+        .join("");
+    } else {
+      el.modalThumbs.hidden = true;
+      el.modalThumbs.innerHTML = "";
+    }
+
+    el.modalCategory.textContent = `${product.category} • ${product.collection}`;
+    updateModalVariantState();
+
+    el.modal.classList.add("open");
+    document.body.style.overflow = "hidden";
+    el.modalCloseBtn.focus();
+  }
+
+  function updateModalVariantState() {
+    const p = state.modalProduct;
+    if (!p) return;
+
+    const vIdx = state.activeVariantIndex.get(p.id) || 0;
+    const variants = p.variants || [];
+    const activeV = variants[vIdx] || { model: p.model, size: "", color: p.color, price: p.price };
+
+    el.modalTitle.textContent = activeV.model || p.model;
+
+    if (activeV.price !== null && activeV.price !== undefined) {
+      el.modalPrice.textContent = formatINR(activeV.price);
+      el.modalPrice.classList.remove("on-request");
+      el.modalPriceNote.textContent = "Indicative Catalogue Price (INR)";
+    } else {
+      el.modalPrice.textContent = "Price on Request";
+      el.modalPrice.classList.add("on-request");
+      el.modalPriceNote.textContent = "Contact DECOON Lights for current pricing";
+    }
+
+    // Variants picker
+    if (variants.length > 1) {
+      el.modalVariantsSection.hidden = false;
+      el.modalVariantsList.innerHTML = variants
+        .map(
+          (v, idx) => `
+        <button type="button" class="modal-variant-btn ${idx === vIdx ? "active" : ""}" data-modal-variant="${idx}">
+          <span>${escapeHtml(v.size || v.model)}</span>
+          <span class="modal-variant-price">${formatINR(v.price)}</span>
+        </button>
+      `
+        )
+        .join("");
+    } else {
+      el.modalVariantsSection.hidden = true;
+      el.modalVariantsList.innerHTML = "";
+    }
+
+    // Specs table
+    const rows = [
+      ["Model Code", activeV.model || p.model],
+      ["Category", p.category],
+      ["Collection", p.collection],
+      p.color || activeV.color ? ["Body Finish", activeV.color || p.color] : null,
+      activeV.size ? ["Size / Option", activeV.size] : null,
+      p.specs ? ["Specifications", p.specs] : null,
+      ["Supply", "Retail, Wholesale & OEM"],
+    ].filter(Boolean);
+
+    el.modalSpecsList.innerHTML = rows
+      .map(
+        ([label, val]) => `
+      <div class="spec-row">
+        <dt class="spec-label">${escapeHtml(label)}</dt>
+        <dd class="spec-value">${escapeHtml(val)}</dd>
+      </div>
+    `
+      )
+      .join("");
+
+    el.modalWhatsappBtn.href = buildWhatsAppUrl(p, activeV);
+    const saved = isShortlisted(p.id);
+    el.modalShortlistBtn.textContent = saved ? "Remove from Quote List" : "Add to Quote List";
+  }
+
+  function closeModal() {
+    el.modal.classList.remove("open");
+    document.body.style.overflow = "";
+    state.modalProduct = null;
+  }
+
+  /* ------------------------------------------------------------------------
+     Shortlist / Quote Drawer
+     ------------------------------------------------------------------------ */
+  function toggleShortlist(productId) {
+    const idx = state.shortlist.findIndex((i) => i.id === productId);
+    if (idx >= 0) {
+      state.shortlist.splice(idx, 1);
+      showToast("Removed from Quote List");
+    } else {
+      const vIdx = state.activeVariantIndex.get(productId) || 0;
+      state.shortlist.push({ id: productId, variantIdx: vIdx });
+      showToast("Added to Quote List");
+    }
+    saveShortlist();
+    renderProducts();
+    if (state.modalProduct && state.modalProduct.id === productId) {
+      updateModalVariantState();
+    }
+    if (el.drawer.classList.contains("open")) {
+      renderDrawer();
+    }
+  }
+
+  function updateShortlistBadge() {
+    el.shortlistBadge.textContent = String(state.shortlist.length);
+  }
+
+  function openDrawer() {
+    renderDrawer();
+    el.drawer.classList.add("open");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeDrawer() {
+    el.drawer.classList.remove("open");
+    document.body.style.overflow = "";
+  }
+
+  function renderDrawer() {
+    const entries = state.shortlist
+      .map((entry) => {
+        const product = state.products.find((p) => p.id === entry.id);
+        if (!product) return null;
+        const v = (product.variants || [])[entry.variantIdx] || {
+          model: product.model,
+          size: "",
+          price: product.price,
+        };
+        return { product, variant: v };
+      })
+      .filter(Boolean);
+
+    if (entries.length === 0) {
+      el.drawerBody.innerHTML = `
+        <div style="text-align:center; padding: 48px 16px; color: var(--ink-muted);">
+          <p style="margin:0 0 8px; font-weight:600; color:var(--ink-primary);">Your Quote List is empty</p>
+          <p style="margin:0; font-size:0.84rem;">Tap the bookmark icon on any fixture to shortlist multiple lights and request a single WhatsApp quote.</p>
+        </div>
+      `;
+      el.drawerCount.textContent = "0 items";
+      el.drawerTotal.textContent = "₹0";
+      el.drawerWhatsappBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hello DECOON Lights, I would like a quote from your 2026 catalogue.")}`;
+      return;
+    }
+
+    let total = 0;
+    let hasOnRequest = false;
+    el.drawerBody.innerHTML = entries
+      .map(({ product, variant }) => {
+        if (variant.price !== null && variant.price !== undefined) {
+          total += variant.price;
+        } else {
+          hasOnRequest = true;
+        }
+        return `
+          <div class="drawer-item">
+            <img class="drawer-thumb" data-tone="${escapeHtml(product.tone || "light")}" src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" />
+            <div>
+              <div class="drawer-item-title">${escapeHtml(variant.model || product.model)}</div>
+              <div class="drawer-item-sub">${escapeHtml(product.category)}${variant.size ? " • " + escapeHtml(variant.size) : ""}</div>
+              <div class="drawer-item-price">${formatINR(variant.price)}</div>
+            </div>
+            <button type="button" class="drawer-remove" data-remove-id="${escapeHtml(product.id)}" aria-label="Remove">&times;</button>
+          </div>
+        `;
+      })
+      .join("");
+
+    el.drawerCount.textContent = `${entries.length} ${entries.length === 1 ? "item" : "items"}`;
+    el.drawerTotal.textContent = hasOnRequest ? `${formatINR(total)} + POR` : formatINR(total);
+
+    const lines = [
+      "Hello DECOON Lights,",
+      `I would like to request a quote for ${entries.length} shortlisted lighting fixture(s):`,
+      "",
+      ...entries.map(({ product, variant }, i) => {
+        const sz = variant.size && !(variant.model || "").includes(variant.size) ? ` (${variant.size})` : "";
+        return `${i + 1}. ${variant.model || product.model}${sz} — ${product.category} — ${formatINR(variant.price)}`;
+      }),
+      "",
+      "Please share availability and best wholesale/retail pricing.",
+    ];
+    el.drawerWhatsappBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+  }
+
+  /* ------------------------------------------------------------------------
+     Event Listeners
+     ------------------------------------------------------------------------ */
+  function resetAllFilters() {
+    state.selectedCategory = "All";
+    state.selectedFinish = "all";
+    state.selectedPrice = "all";
+    state.sortBy = "featured";
+    state.searchQuery = "";
+    el.searchInput.value = "";
+    el.searchClearBtn.classList.remove("visible");
+    el.finishFilter.value = "all";
+    el.priceFilter.value = "all";
+    el.sortSelect.value = "featured";
+    applyFilters(true);
+  }
+
+  function bindEvents() {
+    // Search with lightweight debounce
+    let searchTimer = null;
+    el.searchInput.addEventListener("input", () => {
+      const val = el.searchInput.value;
+      el.searchClearBtn.classList.toggle("visible", val.length > 0);
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        state.searchQuery = val;
+        applyFilters(true);
+      }, 150);
+    });
+
+    el.searchClearBtn.addEventListener("click", () => {
+      el.searchInput.value = "";
+      el.searchClearBtn.classList.remove("visible");
+      state.searchQuery = "";
+      applyFilters(true);
+      el.searchInput.focus();
+    });
+
+    // Category cards
+    el.collectionsGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest(".collection-card");
+      if (!btn) return;
+      state.selectedCategory = btn.dataset.category;
+      applyFilters(true);
+      document.getElementById("catalogue").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    // Category pills
+    el.categoryPills.addEventListener("click", (e) => {
+      const btn = e.target.closest(".pill-btn");
+      if (!btn) return;
+      state.selectedCategory = btn.dataset.category;
+      applyFilters(true);
+    });
+
+    // Footer categories
+    el.footerCategories.addEventListener("click", (e) => {
+      const link = e.target.closest("[data-footer-cat]");
+      if (!link) return;
+      state.selectedCategory = link.dataset.footerCat;
+      applyFilters(true);
+    });
+
+    // Dropdown filters
+    el.finishFilter.addEventListener("change", () => {
+      state.selectedFinish = el.finishFilter.value;
+      applyFilters(true);
+    });
+
+    el.priceFilter.addEventListener("change", () => {
+      state.selectedPrice = el.priceFilter.value;
+      applyFilters(true);
+    });
+
+    el.sortSelect.addEventListener("change", () => {
+      state.sortBy = el.sortSelect.value;
+      applyFilters(true);
+    });
+
+    el.resetFiltersBtn.addEventListener("click", resetAllFilters);
+    el.emptyResetBtn.addEventListener("click", resetAllFilters);
+
+    // Load more
+    el.loadMoreBtn.addEventListener("click", () => {
+      state.visibleCount += PAGE_SIZE;
+      renderProducts();
+    });
+
+    // Product grid delegation (variant switcher, shortlist toggle, modal open)
+    el.productGrid.addEventListener("click", (e) => {
+      const favBtn = e.target.closest("[data-toggle-shortlist]");
+      if (favBtn) {
+        e.stopPropagation();
+        toggleShortlist(favBtn.dataset.toggleShortlist);
+        return;
+      }
+
+      const vChip = e.target.closest(".variant-chip[data-variant-idx]");
+      if (vChip) {
+        const container = vChip.closest(".card-variants");
+        const pid = container.dataset.productId;
+        state.activeVariantIndex.set(pid, Number(vChip.dataset.variantIdx));
+        renderProducts();
+        return;
+      }
+
+      const openTrigger = e.target.closest("[data-open-modal]");
+      if (openTrigger) {
+        openModal(openTrigger.dataset.openModal);
+      }
+    });
+
+    // Modal controls
+    el.modalCloseBtn.addEventListener("click", closeModal);
+    el.modal.addEventListener("click", (e) => {
+      if (e.target === el.modal) closeModal();
+    });
+
+    el.modalStage.addEventListener("click", () => {
+      el.modalStage.classList.toggle("zoomed");
+    });
+
+    el.modalThumbs.addEventListener("click", (e) => {
+      const btn = e.target.closest(".modal-thumb-btn");
+      if (!btn) return;
+      el.modalMainImg.src = btn.dataset.thumbSrc;
+      el.modalStage.classList.remove("zoomed");
+      el.modalThumbs.querySelectorAll(".modal-thumb-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    });
+
+    el.modalVariantsList.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-modal-variant]");
+      if (!btn || !state.modalProduct) return;
+      state.activeVariantIndex.set(state.modalProduct.id, Number(btn.dataset.modalVariant));
+      updateModalVariantState();
+      renderProducts();
+    });
+
+    el.modalShortlistBtn.addEventListener("click", () => {
+      if (state.modalProduct) toggleShortlist(state.modalProduct.id);
+    });
+
+    el.modalCopyBtn.addEventListener("click", async () => {
+      if (!state.modalProduct) return;
+      const v = getActiveVariant(state.modalProduct);
+      const code = v.model || state.modalProduct.model;
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast(`Copied model code: ${code}`);
+      } catch {
+        showToast(`Model code: ${code}`);
+      }
+    });
+
+    // Drawer controls
+    el.shortlistToggleBtn.addEventListener("click", openDrawer);
+    el.drawerCloseBtn.addEventListener("click", closeDrawer);
+    el.drawer.addEventListener("click", (e) => {
+      if (e.target === el.drawer) closeDrawer();
+    });
+
+    el.drawerBody.addEventListener("click", (e) => {
+      const rm = e.target.closest("[data-remove-id]");
+      if (rm) toggleShortlist(rm.dataset.removeId);
+    });
+
+    el.drawerClearBtn.addEventListener("click", () => {
+      if (state.shortlist.length === 0) return;
+      state.shortlist = [];
+      saveShortlist();
+      renderDrawer();
+      renderProducts();
+      showToast("Quote List cleared");
+    });
+
+    // Escape key closes modal/drawer
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (el.modal.classList.contains("open")) closeModal();
+        if (el.drawer.classList.contains("open")) closeDrawer();
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();
