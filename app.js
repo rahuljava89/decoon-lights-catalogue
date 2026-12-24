@@ -1,6 +1,7 @@
 /* ==========================================================================
    DECOON Lights — Static Product Catalogue Application Logic
-   Zero-dependency vanilla JavaScript with New Arrivals showcase & fast filters
+   Zero-dependency vanilla JavaScript with live URL sync, variant-aware
+   Quote List quantities, modal navigation, fullscreen lightbox & smart filters
    ========================================================================== */
 
 (function () {
@@ -9,12 +10,14 @@
   const PAGE_SIZE = 36;
   const WHATSAPP_NUMBER = "919814441802";
   const STORAGE_KEY = "decoon_lights_shortlist_v1";
+  const BASE_TITLE = "DECOON Lights — Luxury Chandeliers, Wall & Outdoor Lighting Catalogue 2026";
 
   const state = {
     brand: null,
     categories: [],
     products: [],
     productsById: new Map(),
+    newArrivalProducts: [],
     filtered: [],
     selectedCategory: "All",
     selectedFinish: "all",
@@ -22,10 +25,13 @@
     sortBy: "featured",
     searchQuery: "",
     similarToId: null,
+    gridDensity: "4",
     visibleCount: PAGE_SIZE,
     activeVariantIndex: new Map(),
     shortlist: loadShortlist(),
     modalProduct: null,
+    modalNavList: [],
+    lightboxOpen: false,
   };
 
   const el = {
@@ -33,6 +39,9 @@
     searchClearBtn: document.getElementById("searchClearBtn"),
     shortlistToggleBtn: document.getElementById("shortlistToggleBtn"),
     shortlistBadge: document.getElementById("shortlistBadge"),
+    mobileMenuBtn: document.getElementById("mobileMenuBtn"),
+    mobileNavDrawer: document.getElementById("mobileNavDrawer"),
+    mobileNavCloseBtn: document.getElementById("mobileNavCloseBtn"),
     metricTotal: document.getElementById("metricTotal"),
     metricCategories: document.getElementById("metricCategories"),
     metricNew: document.getElementById("metricNew"),
@@ -40,8 +49,13 @@
     arrivalsTrack: document.getElementById("arrivalsTrack"),
     arrivalsPrevBtn: document.getElementById("arrivalsPrevBtn"),
     arrivalsNextBtn: document.getElementById("arrivalsNextBtn"),
+    arrivalsProgressWrap: document.getElementById("arrivalsProgressWrap"),
+    arrivalsProgressFill: document.getElementById("arrivalsProgressFill"),
+    arrivalsCounter: document.getElementById("arrivalsCounter"),
     viewAllNewBtn: document.getElementById("viewAllNewBtn"),
     collectionsGrid: document.getElementById("collectionsGrid"),
+    filterBar: document.getElementById("filterBar"),
+    categoryPillsRail: document.getElementById("categoryPillsRail"),
     categoryPills: document.getElementById("categoryPills"),
     finishFilter: document.getElementById("finishFilter"),
     priceFilter: document.getElementById("priceFilter"),
@@ -52,7 +66,9 @@
     similarBannerImg: document.getElementById("similarBannerImg"),
     similarBannerTitle: document.getElementById("similarBannerTitle"),
     similarBannerClearBtn: document.getElementById("similarBannerClearBtn"),
+    activeFiltersBar: document.getElementById("activeFiltersBar"),
     resultsSummary: document.getElementById("resultsSummary"),
+    shareFiltersBtn: document.getElementById("shareFiltersBtn"),
     resetFiltersBtn: document.getElementById("resetFiltersBtn"),
     productGrid: document.getElementById("productGrid"),
     emptyState: document.getElementById("emptyState"),
@@ -67,6 +83,10 @@
     modalVisual: document.getElementById("modalVisual"),
     modalStage: document.getElementById("modalStage"),
     modalMainImg: document.getElementById("modalMainImg"),
+    modalPrevBtn: document.getElementById("modalPrevBtn"),
+    modalNextBtn: document.getElementById("modalNextBtn"),
+    modalNavCounter: document.getElementById("modalNavCounter"),
+    modalFullscreenBtn: document.getElementById("modalFullscreenBtn"),
     modalThumbs: document.getElementById("modalThumbs"),
     modalCategory: document.getElementById("modalCategory"),
     modalTitle: document.getElementById("modalTitle"),
@@ -78,9 +98,16 @@
     modalWhatsappBtn: document.getElementById("modalWhatsappBtn"),
     modalShortlistBtn: document.getElementById("modalShortlistBtn"),
     modalCopyBtn: document.getElementById("modalCopyBtn"),
+    modalShareBtn: document.getElementById("modalShareBtn"),
     modalSimilarSection: document.getElementById("modalSimilarSection"),
     modalSimilarGrid: document.getElementById("modalSimilarGrid"),
     modalViewAllSimilarBtn: document.getElementById("modalViewAllSimilarBtn"),
+
+    lightbox: document.getElementById("fullscreenLightbox"),
+    lightboxCloseBtn: document.getElementById("lightboxCloseBtn"),
+    lightboxStage: document.getElementById("lightboxStage"),
+    lightboxImg: document.getElementById("lightboxImg"),
+    lightboxCaption: document.getElementById("lightboxCaption"),
 
     drawer: document.getElementById("shortlistDrawer"),
     drawerCloseBtn: document.getElementById("drawerCloseBtn"),
@@ -101,9 +128,13 @@
     contactShortlistLabel: document.getElementById("contactShortlistLabel"),
     contactEmailSubmitBtn: document.getElementById("contactEmailSubmitBtn"),
 
+    backToTopBtn: document.getElementById("backToTopBtn"),
     toast: document.getElementById("toast"),
   };
 
+  /* ------------------------------------------------------------------------
+     Formatting, Shortlist Storage (Keyed by modelId::variantIdx + qty)
+     ------------------------------------------------------------------------ */
   function formatINR(amount) {
     if (amount === null || amount === undefined || Number.isNaN(amount)) {
       return "Price on Request";
@@ -120,11 +151,29 @@
       .replace(/'/g, "&#39;");
   }
 
+  function makeShortlistKey(productId, variantIdx) {
+    return `${productId}::${Number(variantIdx) || 0}`;
+  }
+
   function loadShortlist() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       const parsed = JSON.parse(raw || "[]");
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+      // Migrate legacy entries seamlessly into { key, id, variantIdx, qty }
+      const seen = new Map();
+      for (const item of parsed) {
+        if (!item || !item.id) continue;
+        const vIdx = Number.isInteger(item.variantIdx) && item.variantIdx >= 0 ? item.variantIdx : 0;
+        const key = item.key || makeShortlistKey(item.id, vIdx);
+        const qty = Math.max(1, Number(item.qty) || 1);
+        if (seen.has(key)) {
+          seen.get(key).qty += qty;
+        } else {
+          seen.set(key, { key, id: item.id, variantIdx: vIdx, qty });
+        }
+      }
+      return [...seen.values()];
     } catch {
       return [];
     }
@@ -139,8 +188,14 @@
     updateShortlistBadge();
   }
 
-  function isShortlisted(productId) {
-    return state.shortlist.some((item) => item.id === productId);
+  function isShortlisted(productId, variantIdx) {
+    const vIdx = variantIdx !== undefined ? variantIdx : state.activeVariantIndex.get(productId) || 0;
+    const key = makeShortlistKey(productId, vIdx);
+    return state.shortlist.some((item) => item.key === key);
+  }
+
+  function getTotalShortlistQty() {
+    return state.shortlist.reduce((sum, item) => sum + Math.max(1, Number(item.qty) || 1), 0);
   }
 
   function getActiveVariant(product) {
@@ -149,11 +204,195 @@
     return variants[idx] || { model: product.model, size: "", color: product.color, price: product.price };
   }
 
+  /* ------------------------------------------------------------------------
+     Two-Way Live URL State Synchronization
+     ------------------------------------------------------------------------ */
+  function buildProductShareUrl(product, variantIdx) {
+    const url = new URL(window.location.href);
+    const params = new URLSearchParams();
+    params.set("product", product.id);
+    if (variantIdx > 0) params.set("variant", String(variantIdx));
+    url.search = params.toString();
+    url.hash = "";
+    return url.toString();
+  }
+
+  function buildCurrentShareUrl() {
+    const url = new URL(window.location.href);
+    const params = new URLSearchParams();
+    if (state.similarToId) {
+      params.set("similar", state.similarToId);
+    } else {
+      if (state.selectedCategory && state.selectedCategory !== "All") {
+        params.set("category", state.selectedCategory);
+      }
+      if (state.searchQuery.trim()) {
+        params.set("q", state.searchQuery.trim());
+      }
+      if (state.selectedFinish && state.selectedFinish !== "all") {
+        params.set("finish", state.selectedFinish);
+      }
+      if (state.selectedPrice && state.selectedPrice !== "all") {
+        params.set("price", state.selectedPrice);
+      }
+      if (state.sortBy && state.sortBy !== "featured") {
+        params.set("sort", state.sortBy);
+      }
+    }
+    if (state.gridDensity === "3") {
+      params.set("view", "3");
+    }
+    if (state.modalProduct) {
+      params.set("product", state.modalProduct.id);
+      const vIdx = state.activeVariantIndex.get(state.modalProduct.id) || 0;
+      if (vIdx > 0) params.set("variant", String(vIdx));
+    }
+    const qs = params.toString();
+    return url.pathname + (qs ? `?${qs}` : "");
+  }
+
+  function updateDocumentTitle() {
+    if (state.modalProduct) {
+      const v = getActiveVariant(state.modalProduct);
+      document.title = `${v.model || state.modalProduct.model} — ${state.modalProduct.category} | DECOON Lights`;
+      return;
+    }
+    if (state.similarToId) {
+      const ref = state.productsById.get(state.similarToId);
+      document.title = ref ? `Similar to ${ref.model} | DECOON Lights` : BASE_TITLE;
+      return;
+    }
+    const parts = [];
+    if (state.searchQuery.trim()) parts.push(`Search "${state.searchQuery.trim()}"`);
+    if (state.selectedCategory && state.selectedCategory !== "All") parts.push(state.selectedCategory);
+    if (state.selectedFinish && state.selectedFinish !== "all") {
+      parts.push(state.selectedFinish.replace(/\b\w/g, (c) => c.toUpperCase()));
+    }
+    document.title = parts.length > 0 ? `${parts.join(" • ")} | DECOON Lights` : BASE_TITLE;
+  }
+
+  function syncUrlFromState(mode = "push") {
+    updateDocumentTitle();
+    if (mode === "none") return;
+    try {
+      const nextRelative = buildCurrentShareUrl();
+      const currentRelative = window.location.pathname + window.location.search;
+      if (nextRelative === currentRelative && !window.location.hash) return;
+      if (mode === "replace") {
+        window.history.replaceState({ decoon: true }, "", nextRelative);
+      } else {
+        window.history.pushState({ decoon: true }, "", nextRelative);
+      }
+    } catch {
+      // Ignore history API restrictions on file:// origins
+    }
+  }
+
+  function setGridDensity(density, urlMode = "push") {
+    state.gridDensity = density === "3" ? "3" : "4";
+    if (el.productGrid) {
+      el.productGrid.classList.toggle("editorial-3", state.gridDensity === "3");
+    }
+    if (el.density4Btn && el.density3Btn) {
+      el.density4Btn.classList.toggle("active", state.gridDensity === "4");
+      el.density3Btn.classList.toggle("active", state.gridDensity === "3");
+    }
+    syncUrlFromState(urlMode);
+  }
+
+  function restoreStateFromUrl(isInitialLoad = false) {
+    const params = new URLSearchParams(window.location.search);
+
+    const rawCat = params.get("category");
+    let resolvedCat = "All";
+    if (rawCat) {
+      const low = rawCat.trim().toLowerCase();
+      if (low === "new arrivals" || low === "new") {
+        resolvedCat = "New Arrivals";
+      } else if (low === "room views" || low === "ai room views" || low === "room") {
+        resolvedCat = "Room Views";
+      } else {
+        const match = state.categories.find(
+          (c) => c.name.toLowerCase() === low || c.slug.toLowerCase() === low
+        );
+        if (match) resolvedCat = match.name;
+      }
+    }
+    state.selectedCategory = resolvedCat;
+
+    const rawQ = params.get("q") || "";
+    state.searchQuery = rawQ;
+    if (el.searchInput) el.searchInput.value = rawQ;
+    if (el.searchClearBtn) el.searchClearBtn.classList.toggle("visible", rawQ.length > 0);
+
+    const rawFinish = (params.get("finish") || "all").toLowerCase();
+    const validFinishes = new Set(Array.from(el.finishFilter?.options || []).map((o) => o.value));
+    state.selectedFinish = validFinishes.has(rawFinish) ? rawFinish : "all";
+    if (el.finishFilter) el.finishFilter.value = state.selectedFinish;
+
+    const rawPrice = params.get("price") || "all";
+    const validPrices = new Set(Array.from(el.priceFilter?.options || []).map((o) => o.value));
+    state.selectedPrice = validPrices.has(rawPrice) ? rawPrice : "all";
+    if (el.priceFilter) el.priceFilter.value = state.selectedPrice;
+
+    const rawSort = params.get("sort") || "featured";
+    const validSorts = new Set(Array.from(el.sortSelect?.options || []).map((o) => o.value));
+    state.sortBy = validSorts.has(rawSort) ? rawSort : "featured";
+    if (el.sortSelect) el.sortSelect.value = state.sortBy;
+
+    const rawSim = params.get("similar");
+    state.similarToId = rawSim && state.productsById.has(rawSim) ? rawSim : null;
+
+    const rawView = params.get("view") === "3" ? "3" : "4";
+    setGridDensity(rawView, "none");
+
+    applyFilters(true, "none");
+
+    const rawProduct = params.get("product");
+    if (rawProduct && state.productsById.has(rawProduct)) {
+      const prod = state.productsById.get(rawProduct);
+      const rawVar = Number(params.get("variant"));
+      if (Number.isInteger(rawVar) && rawVar >= 0 && rawVar < (prod.variants || []).length) {
+        state.activeVariantIndex.set(rawProduct, rawVar);
+      }
+      openModal(rawProduct, { updateUrl: false });
+    } else if (state.modalProduct) {
+      closeModal({ updateUrl: false });
+    }
+
+    updateDocumentTitle();
+
+    const hasFilterQuery =
+      Boolean(state.similarToId) ||
+      state.selectedCategory !== "All" ||
+      state.searchQuery.trim() !== "" ||
+      state.selectedFinish !== "all" ||
+      state.selectedPrice !== "all" ||
+      state.sortBy !== "featured";
+    if (isInitialLoad && hasFilterQuery && !rawProduct && !window.location.hash) {
+      const catEl = document.getElementById("catalogue");
+      if (catEl) {
+        requestAnimationFrame(() => catEl.scrollIntoView({ behavior: "smooth", block: "start" }));
+      }
+    }
+  }
+
+  async function copyShareLink(urlToCopy, label) {
+    try {
+      await navigator.clipboard.writeText(urlToCopy);
+      showToast(label || "Shareable link copied to clipboard!");
+    } catch {
+      showToast("Copy the link from your browser address bar");
+    }
+  }
+
   function buildWhatsAppUrl(product, variant) {
+    const vIdx = state.activeVariantIndex.get(product.id) || 0;
     const v = variant || getActiveVariant(product);
     const modelStr = v.model || product.model;
     const sizeStr = v.size && !modelStr.includes(v.size) ? ` (${v.size})` : "";
     const priceStr = v.price !== null && v.price !== undefined ? formatINR(v.price) : "Price on Request";
+    const shareLink = buildProductShareUrl(product, vIdx);
     const msg = [
       "Hello DECOON Lights,",
       "I would like to enquire about:",
@@ -161,6 +400,7 @@
       `• Category: ${product.category}`,
       product.color ? `• Finish: ${product.color}` : null,
       `• Listed Price: ${priceStr}`,
+      `• Link: ${shareLink}`,
       "Please share availability and best quote.",
     ]
       .filter(Boolean)
@@ -176,6 +416,18 @@
     toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2400);
   }
 
+  function updateBodyScrollLock() {
+    const anyOpen =
+      el.modal.classList.contains("open") ||
+      el.drawer.classList.contains("open") ||
+      (el.mobileNavDrawer && el.mobileNavDrawer.classList.contains("open")) ||
+      state.lightboxOpen;
+    document.body.style.overflow = anyOpen ? "hidden" : "";
+  }
+
+  /* ------------------------------------------------------------------------
+     Initialization
+     ------------------------------------------------------------------------ */
   async function init() {
     try {
       const res = await fetch("data/products.json");
@@ -202,8 +454,9 @@
           .toLowerCase(),
       }));
       state.productsById = new Map(state.products.map((p) => [p.id, p]));
+      state.newArrivalProducts = state.products.filter((p) => p.isNew);
 
-      const newItems = state.products.filter((p) => p.isNew);
+      const newItems = state.newArrivalProducts;
       const roomViewCount = state.products.filter((p) => p.hasRoomView).length;
       el.metricTotal.textContent = state.products.length.toLocaleString("en-IN");
       el.metricCategories.textContent = String(state.categories.length);
@@ -211,26 +464,19 @@
       if (el.aboutDesignCount) el.aboutDesignCount.textContent = `${state.products.length.toLocaleString("en-IN")}+`;
 
       populateFinishFilter();
+      populateContactCategoryDropdown();
       renderNewArrivals(newItems);
       renderCollections();
       renderCategoryPills(newItems.length, roomViewCount);
       renderFooterCategories();
       updateShortlistBadge();
 
-      const params = new URLSearchParams(window.location.search);
-      const urlCat = params.get("category");
-      if (urlCat && state.categories.some((c) => c.name.toLowerCase() === urlCat.toLowerCase())) {
-        state.selectedCategory = state.categories.find((c) => c.name.toLowerCase() === urlCat.toLowerCase()).name;
-      }
-      const urlQuery = params.get("q");
-      if (urlQuery) {
-        state.searchQuery = urlQuery;
-        if (el.searchInput) el.searchInput.value = urlQuery;
-        if (el.searchClearBtn) el.searchClearBtn.classList.add("visible");
-      }
-
-      applyFilters();
+      restoreStateFromUrl(true);
       bindEvents();
+      requestAnimationFrame(() => {
+        updateCategoryRailFades();
+        updateArrivalsCarouselUI();
+      });
     } catch (err) {
       console.error(err);
       el.resultsSummary.textContent = "Unable to load catalogue data. Please refresh the page.";
@@ -266,13 +512,29 @@
         .join("");
   }
 
+  function populateContactCategoryDropdown() {
+    if (!el.contactCategory) return;
+    const prevVal = el.contactCategory.value || "Multiple / Full Catalogue";
+    el.contactCategory.innerHTML =
+      `<option value="Multiple / Full Catalogue">Multiple / Full Catalogue</option>` +
+      state.categories
+        .map((cat) => `<option value="${escapeHtml(cat.name)}">${escapeHtml(cat.name)} (${cat.count})</option>`)
+        .join("");
+    if (Array.from(el.contactCategory.options).some((o) => o.value === prevVal)) {
+      el.contactCategory.value = prevVal;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     New Arrivals Carousel + Dynamic Arrows & Progress Bar
+     ------------------------------------------------------------------------ */
   function renderNewArrivals(newItems) {
     if (!el.arrivalsTrack || newItems.length === 0) return;
     el.arrivalsTrack.innerHTML = newItems
       .map((p) => {
         const priceLabel = p.price !== null && p.price !== undefined ? formatINR(p.price) : "Price on Request";
         return `
-          <article class="arrival-card" data-open-modal="${escapeHtml(p.id)}">
+          <article class="arrival-card" data-open-modal="${escapeHtml(p.id)}" data-modal-source="arrivals">
             <div class="arrival-media">
               <span class="arrival-tag">New 2026</span>
               <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" />
@@ -293,6 +555,36 @@
       .join("");
   }
 
+  function updateArrivalsCarouselUI() {
+    const track = el.arrivalsTrack;
+    if (!track) return;
+    const total = state.newArrivalProducts.length;
+    if (total === 0) return;
+
+    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+    const cur = track.scrollLeft;
+
+    if (el.arrivalsPrevBtn) el.arrivalsPrevBtn.disabled = cur <= 4;
+    if (el.arrivalsNextBtn) el.arrivalsNextBtn.disabled = maxScroll <= 4 || cur >= maxScroll - 4;
+
+    const firstCard = track.querySelector(".arrival-card");
+    const step = firstCard ? firstCard.offsetWidth + 20 : 300;
+    const visibleCards = Math.max(1, Math.min(total, Math.round(track.clientWidth / step)));
+    const startIdx = Math.min(total - visibleCards, Math.max(0, Math.round(cur / step)));
+    const endIdx = Math.min(total, startIdx + visibleCards);
+
+    if (el.arrivalsCounter) {
+      el.arrivalsCounter.textContent = `${startIdx + 1}–${endIdx} of ${total}`;
+    }
+    if (el.arrivalsProgressFill) {
+      const pct = maxScroll <= 4 ? 100 : Math.min(100, Math.max((visibleCards / total) * 100, ((cur + track.clientWidth) / track.scrollWidth) * 100));
+      el.arrivalsProgressFill.style.width = `${pct.toFixed(1)}%`;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Collections, Category Rail & Edge Fade Cues
+     ------------------------------------------------------------------------ */
   function renderCollections() {
     el.collectionsGrid.innerHTML = state.categories
       .map((cat) => {
@@ -349,6 +641,15 @@
     el.categoryPills.innerHTML = allPill + newPill + roomPill + catPills;
   }
 
+  function updateCategoryRailFades() {
+    const scroller = el.categoryPills;
+    const rail = el.categoryPillsRail;
+    if (!scroller || !rail) return;
+    const maxScroll = scroller.scrollWidth - scroller.clientWidth;
+    rail.classList.toggle("has-left-fade", scroller.scrollLeft > 6);
+    rail.classList.toggle("has-right-fade", maxScroll > 6 && scroller.scrollLeft < maxScroll - 6);
+  }
+
   function renderFooterCategories() {
     el.footerCategories.innerHTML = state.categories
       .map(
@@ -358,6 +659,9 @@
       .join("");
   }
 
+  /* ------------------------------------------------------------------------
+     Filtering, Smart Cross-Tab Reset & Removable Active Filter Chips
+     ------------------------------------------------------------------------ */
   function getSimilarProducts(product) {
     if (!product) return [];
     if (Array.isArray(product.similar) && product.similar.length > 0) {
@@ -366,6 +670,76 @@
     return state.products
       .filter((p) => p.id !== product.id && p.category === product.category)
       .slice(0, 6);
+  }
+
+  function filterProductsForCriteria(category, finish, price, query) {
+    const q = (query || "").trim().toLowerCase();
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+    return state.products.filter((p) => {
+      if (category === "New Arrivals") {
+        if (!p.isNew) return false;
+      } else if (category === "Room Views") {
+        if (!p.hasRoomView) return false;
+      } else if (category !== "All" && p.category !== category) {
+        return false;
+      }
+      if (finish !== "all") {
+        if (!(p.color || "").toLowerCase().includes(finish)) return false;
+      }
+      if (price !== "all") {
+        if (price === "request") {
+          if (p.price !== null) return false;
+        } else {
+          if (p.price === null) return false;
+          const [lo, hi] = price.split("-").map(Number);
+          if (p.price < lo || p.price > hi) return false;
+        }
+      }
+      if (tokens.length > 0) {
+        for (const t of tokens) {
+          if (!p._search.includes(t)) return false;
+        }
+      }
+      return true;
+    });
+  }
+
+  function selectCategorySmart(categoryName, options = {}) {
+    const { scrollToCatalogue = false, urlMode = "push" } = options;
+    state.similarToId = null;
+    state.selectedCategory = categoryName;
+
+    // Prevent cross-tab 0-result filter traps by resetting incompatible Finish/Price filters
+    const hasSubFilters = state.selectedFinish !== "all" || state.selectedPrice !== "all";
+    if (hasSubFilters) {
+      const candidateCount = filterProductsForCriteria(
+        categoryName,
+        state.selectedFinish,
+        state.selectedPrice,
+        state.searchQuery
+      ).length;
+      if (candidateCount === 0) {
+        const cleared = [];
+        if (state.selectedFinish !== "all") {
+          state.selectedFinish = "all";
+          if (el.finishFilter) el.finishFilter.value = "all";
+          cleared.push("finish");
+        }
+        if (state.selectedPrice !== "all") {
+          state.selectedPrice = "all";
+          if (el.priceFilter) el.priceFilter.value = "all";
+          cleared.push("price");
+        }
+        if (cleared.length > 0) {
+          showToast(`Cleared ${cleared.join(" & ")} filter to show ${categoryName}`);
+        }
+      }
+    }
+
+    applyFilters(true, urlMode);
+    if (scrollToCatalogue) {
+      document.getElementById("catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
   function activateSimilarFilter(productId) {
@@ -380,7 +754,7 @@
     if (el.searchClearBtn) el.searchClearBtn.classList.remove("visible");
     if (el.finishFilter) el.finishFilter.value = "all";
     if (el.priceFilter) el.priceFilter.value = "all";
-    applyFilters(true);
+    applyFilters(true, "push");
     const catEl = document.getElementById("catalogue");
     if (catEl) catEl.scrollIntoView({ behavior: "smooth", block: "start" });
     showToast(`Showing fixtures visually similar to ${ref.model}`);
@@ -389,16 +763,58 @@
   function clearSimilarFilter() {
     if (!state.similarToId) return;
     state.similarToId = null;
-    applyFilters(true);
+    applyFilters(true, "push");
   }
 
-  function applyFilters(resetPagination = true) {
+  function renderActiveFilterChips() {
+    if (!el.activeFiltersBar) return;
+    const chips = [];
+
+    if (state.selectedCategory !== "All" && !state.similarToId) {
+      chips.push({ key: "category", label: `Category: ${state.selectedCategory}` });
+    }
+    if (state.selectedFinish !== "all") {
+      const fLabel =
+        el.finishFilter?.selectedOptions?.[0]?.textContent?.replace(/\s*\(\d+\)$/, "") || state.selectedFinish;
+      chips.push({ key: "finish", label: `Finish: ${fLabel}` });
+    }
+    if (state.selectedPrice !== "all") {
+      const pLabel = el.priceFilter?.selectedOptions?.[0]?.textContent || state.selectedPrice;
+      chips.push({ key: "price", label: `Price: ${pLabel}` });
+    }
+    if (state.searchQuery.trim()) {
+      chips.push({ key: "q", label: `Search: "${state.searchQuery.trim()}"` });
+    }
+    if (state.sortBy !== "featured" && !state.similarToId) {
+      const sLabel = el.sortSelect?.selectedOptions?.[0]?.textContent?.replace(/^Sort:\s*/i, "") || state.sortBy;
+      chips.push({ key: "sort", label: `Sort: ${sLabel}` });
+    }
+
+    if (chips.length === 0) {
+      el.activeFiltersBar.hidden = true;
+      el.activeFiltersBar.innerHTML = "";
+      return;
+    }
+
+    el.activeFiltersBar.hidden = false;
+    el.activeFiltersBar.innerHTML =
+      chips
+        .map(
+          (c) => `
+        <button type="button" class="active-filter-chip" data-remove-filter="${escapeHtml(c.key)}" aria-label="Remove ${escapeHtml(c.label)}">
+          <span>${escapeHtml(c.label)}</span>
+          <span aria-hidden="true">&times;</span>
+        </button>
+      `
+        )
+        .join("") +
+      `<button type="button" class="active-filter-clear" data-remove-filter="all">Clear filters</button>`;
+  }
+
+  function applyFilters(resetPagination = true, urlMode = "push") {
     if (resetPagination) {
       state.visibleCount = PAGE_SIZE;
     }
-
-    const q = state.searchQuery.trim().toLowerCase();
-    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
 
     let list;
     if (state.similarToId) {
@@ -413,35 +829,12 @@
       }
     } else {
       if (el.similarBanner) el.similarBanner.hidden = true;
-      list = state.products.filter((p) => {
-        if (state.selectedCategory === "New Arrivals") {
-          if (!p.isNew) return false;
-        } else if (state.selectedCategory === "Room Views") {
-          if (!p.hasRoomView) return false;
-        } else if (state.selectedCategory !== "All" && p.category !== state.selectedCategory) {
-          return false;
-        }
-        if (state.selectedFinish !== "all") {
-          if (!(p.color || "").toLowerCase().includes(state.selectedFinish)) {
-            return false;
-          }
-        }
-        if (state.selectedPrice !== "all") {
-          if (state.selectedPrice === "request") {
-            if (p.price !== null) return false;
-          } else {
-            if (p.price === null) return false;
-            const [lo, hi] = state.selectedPrice.split("-").map(Number);
-            if (p.price < lo || p.price > hi) return false;
-          }
-        }
-        if (tokens.length > 0) {
-          for (const t of tokens) {
-            if (!p._search.includes(t)) return false;
-          }
-        }
-        return true;
-      });
+      list = filterProductsForCriteria(
+        state.selectedCategory,
+        state.selectedFinish,
+        state.selectedPrice,
+        state.searchQuery
+      );
     }
 
     if (!state.similarToId) {
@@ -468,18 +861,26 @@
 
     state.filtered = list;
     syncActiveCategoryUI();
+    renderActiveFilterChips();
     renderProducts();
+    syncUrlFromState(urlMode);
   }
 
   function syncActiveCategoryUI() {
     el.collectionsGrid.querySelectorAll(".collection-card").forEach((btn) => {
       btn.classList.toggle("active", !state.similarToId && btn.dataset.category === state.selectedCategory);
     });
+    let activePill = null;
     el.categoryPills.querySelectorAll(".pill-btn").forEach((btn) => {
       const active = !state.similarToId && btn.dataset.category === state.selectedCategory;
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-selected", String(active));
+      if (active) activePill = btn;
     });
+    if (activePill && el.categoryPills) {
+      activePill.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+      setTimeout(updateCategoryRailFades, 220);
+    }
 
     const hasActiveFilters =
       Boolean(state.similarToId) ||
@@ -490,14 +891,39 @@
     el.resetFiltersBtn.classList.toggle("visible", hasActiveFilters);
   }
 
+  /* ------------------------------------------------------------------------
+     Product Card Rendering (Decluttered Image Badges + Aligned Footers)
+     ------------------------------------------------------------------------ */
+  function getUniqueCardVariants(variants) {
+    const seen = new Set();
+    const out = [];
+    variants.forEach((v, idx) => {
+      const label = (v.size || v.model.split("/").pop() || `Opt ${idx + 1}`).trim();
+      const dedupeKey = `${label.toLowerCase()}::${v.price}`;
+      if (!seen.has(dedupeKey)) {
+        seen.add(dedupeKey);
+        out.push({ variant: v, idx, label });
+      }
+    });
+    return out;
+  }
+
   function renderProductCard(p) {
     const vIdx = state.activeVariantIndex.get(p.id) || 0;
     const variants = p.variants || [];
     const activeV = variants[vIdx] || { model: p.model, size: "", price: p.price };
-    const saved = isShortlisted(p.id);
-    const hasMultiVariants = variants.length > 1;
+    const saved = isShortlisted(p.id, vIdx);
+    const uniqueVariants = getUniqueCardVariants(variants);
+    const hasMultiVariants = uniqueVariants.length > 1;
     const photoCount = Array.isArray(p.gallery) ? p.gallery.length : 1;
     const isRefCard = state.similarToId === p.id;
+
+    // At most 1 compact pill on top-left of image to prevent any badge collision on mobile
+    const topLeftBadge = isRefCard
+      ? `<span class="new-tag">Selected</span>`
+      : p.isNew
+        ? `<span class="new-tag">New</span>`
+        : "";
 
     const priceHtml =
       activeV.price !== null && activeV.price !== undefined
@@ -508,14 +934,14 @@
 
     const variantsHtml = hasMultiVariants
       ? `<div class="card-variants" data-product-id="${escapeHtml(p.id)}">
-          ${variants
+          ${uniqueVariants
             .slice(0, 4)
-            .map((v, i) => {
-              const label = v.size || v.model.split("/").pop() || `Opt ${i + 1}`;
-              return `<button type="button" class="variant-chip ${i === vIdx ? "active" : ""}" data-variant-idx="${i}">${escapeHtml(label)}</button>`;
-            })
+            .map(
+              ({ idx, label }) =>
+                `<button type="button" class="variant-chip ${idx === vIdx ? "active" : ""}" data-variant-idx="${idx}">${escapeHtml(label)}</button>`
+            )
             .join("")}
-          ${variants.length > 4 ? `<span class="variant-chip">+${variants.length - 4}</span>` : ""}
+          ${uniqueVariants.length > 4 ? `<button type="button" class="variant-chip" data-open-modal="${escapeHtml(p.id)}">+${uniqueVariants.length - 4}</button>` : ""}
         </div>`
       : "";
 
@@ -523,11 +949,7 @@
       <article class="product-card ${isRefCard ? "is-similar-ref" : ""}" data-id="${escapeHtml(p.id)}">
         <div class="product-media" data-tone="${escapeHtml(p.tone || "ambient")}" data-open-modal="${escapeHtml(p.id)}">
           <div class="media-badges">
-            <div class="badge-stack">
-              <span class="cat-tag">${escapeHtml(isRefCard ? "Selected" : p.category)}</span>
-              ${p.isNew ? `<span class="new-tag">New</span>` : ""}
-              ${photoCount > 1 ? `<span class="photos-tag">${photoCount} Views</span>` : ""}
-            </div>
+            <div class="badge-stack">${topLeftBadge}</div>
             <div class="media-action-btns">
               <button type="button" class="similar-icon-btn" data-find-similar="${escapeHtml(p.id)}" aria-label="Find visually similar fixtures to ${escapeHtml(p.model)}" title="Find Similar Designs">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -545,10 +967,13 @@
             </div>
           </div>
           <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)} — DECOON Lights ${escapeHtml(p.category)}" loading="lazy" decoding="async" />
-          <span class="quick-view-hint">Quick View</span>
         </div>
 
         <div class="product-body">
+          <div class="product-card-meta">
+            <span class="product-card-cat">${escapeHtml(p.category)}</span>
+            ${photoCount > 1 ? `<span class="product-card-views">${photoCount} Views</span>` : ""}
+          </div>
           <h3 class="product-model" data-open-modal="${escapeHtml(p.id)}">${escapeHtml(p.model)}</h3>
           ${p.color ? `<div class="product-finish">${escapeHtml(p.color)}</div>` : ""}
           ${p.specs ? `<p class="product-specs">${escapeHtml(p.specs)}</p>` : ""}
@@ -604,6 +1029,9 @@
     }
   }
 
+  /* ------------------------------------------------------------------------
+     Product Detail Modal (Prev/Next + Arrow Keys + Fullscreen Lightbox)
+     ------------------------------------------------------------------------ */
   function renderModalSimilar(product) {
     if (!el.modalSimilarSection || !el.modalSimilarGrid) return;
     const similar = getSimilarProducts(product);
@@ -628,10 +1056,45 @@
       .join("");
   }
 
-  function openModal(productId) {
+  function updateModalNavControls() {
+    if (!state.modalProduct || !el.modalPrevBtn || !el.modalNextBtn) return;
+    const list = state.modalNavList;
+    const idx = list.findIndex((p) => p.id === state.modalProduct.id);
+    const hasNav = list.length > 1 && idx >= 0;
+    el.modalPrevBtn.hidden = !hasNav;
+    el.modalNextBtn.hidden = !hasNav;
+    if (hasNav) {
+      el.modalPrevBtn.disabled = idx <= 0;
+      el.modalNextBtn.disabled = idx >= list.length - 1;
+      if (el.modalNavCounter) el.modalNavCounter.textContent = `${idx + 1} / ${list.length}`;
+    } else if (el.modalNavCounter) {
+      el.modalNavCounter.textContent = "";
+    }
+  }
+
+  function navigateModal(delta) {
+    if (!state.modalProduct || state.modalNavList.length < 2) return;
+    const idx = state.modalNavList.findIndex((p) => p.id === state.modalProduct.id);
+    const nextIdx = idx + delta;
+    if (nextIdx < 0 || nextIdx >= state.modalNavList.length) return;
+    openModal(state.modalNavList[nextIdx].id, { updateUrl: true, urlMode: "replace", keepNavList: true });
+  }
+
+  function openModal(productId, options = {}) {
+    const { updateUrl = true, urlMode = "push", source = "grid", keepNavList = false } = options;
     const product = state.productsById.get(productId) || state.products.find((p) => p.id === productId);
     if (!product) return;
     state.modalProduct = product;
+
+    if (!keepNavList) {
+      if (source === "arrivals" && state.newArrivalProducts.some((p) => p.id === product.id)) {
+        state.modalNavList = state.newArrivalProducts;
+      } else if (state.filtered.some((p) => p.id === product.id)) {
+        state.modalNavList = state.filtered;
+      } else {
+        state.modalNavList = state.products;
+      }
+    }
 
     el.modalVisual.dataset.tone = product.tone || "ambient";
     el.modalStage.classList.remove("zoomed");
@@ -643,7 +1106,7 @@
       el.modalThumbs.hidden = false;
       el.modalThumbs.innerHTML = gallery
         .map((src, idx) => {
-          const isStaged = src.includes("ai_staged_") || src.includes("xl_ai_");
+          const isStaged = src.includes("ai_staged_") || src.includes("xl_ai_") || src.includes("cover_");
           const isDetail = src.includes("ai_detail_");
           const label = isStaged ? "Room View" : isDetail ? "Close-Up" : idx === 0 ? "Primary" : "Studio View";
           return `
@@ -662,10 +1125,18 @@
     el.modalCategory.textContent = `${product.category} • ${product.collection}`;
     updateModalVariantState();
     renderModalSimilar(product);
+    updateModalNavControls();
+
+    // Reset modal scroll cleanly when switching fixtures
+    const dialog = el.modal.querySelector(".modal-dialog");
+    if (dialog) dialog.scrollTop = 0;
+    const details = el.modal.querySelector(".modal-details");
+    if (details) details.scrollTop = 0;
 
     el.modal.classList.add("open");
-    document.body.style.overflow = "hidden";
+    updateBodyScrollLock();
     el.modalCloseBtn.focus();
+    if (updateUrl) syncUrlFromState(urlMode);
   }
 
   function updateModalVariantState() {
@@ -727,25 +1198,74 @@
       .join("");
 
     el.modalWhatsappBtn.href = buildWhatsAppUrl(p, activeV);
-    const saved = isShortlisted(p.id);
+    const saved = isShortlisted(p.id, vIdx);
     el.modalShortlistBtn.textContent = saved ? "Remove from Quote List" : "Add to Quote List";
   }
 
-  function closeModal() {
+  function closeModal(options = {}) {
+    const { updateUrl = true } = options;
+    if (state.lightboxOpen) closeFullscreenLightbox();
     el.modal.classList.remove("open");
-    document.body.style.overflow = "";
     state.modalProduct = null;
+    updateBodyScrollLock();
+    if (updateUrl) syncUrlFromState("push");
   }
 
-  function toggleShortlist(productId) {
-    const idx = state.shortlist.findIndex((i) => i.id === productId);
+  function openFullscreenLightbox() {
+    if (!el.lightbox || !state.modalProduct) return;
+    const activeV = getActiveVariant(state.modalProduct);
+    el.lightboxImg.src = el.modalMainImg.src;
+    el.lightboxImg.alt = el.modalMainImg.alt;
+    el.lightboxStage.classList.remove("zoomed");
+    el.lightboxCaption.textContent = `${activeV.model || state.modalProduct.model} — ${state.modalProduct.category} (click image to zoom)`;
+    el.lightbox.classList.add("open");
+    state.lightboxOpen = true;
+    updateBodyScrollLock();
+    el.lightboxCloseBtn?.focus();
+  }
+
+  function closeFullscreenLightbox() {
+    if (!el.lightbox) return;
+    el.lightbox.classList.remove("open");
+    el.lightboxStage?.classList.remove("zoomed");
+    state.lightboxOpen = false;
+    updateBodyScrollLock();
+  }
+
+  /* ------------------------------------------------------------------------
+     Mobile Hamburger Navigation Drawer
+     ------------------------------------------------------------------------ */
+  function openMobileNav() {
+    if (!el.mobileNavDrawer) return;
+    el.mobileNavDrawer.classList.add("open");
+    el.mobileMenuBtn?.setAttribute("aria-expanded", "true");
+    updateBodyScrollLock();
+  }
+
+  function closeMobileNav() {
+    if (!el.mobileNavDrawer) return;
+    el.mobileNavDrawer.classList.remove("open");
+    el.mobileMenuBtn?.setAttribute("aria-expanded", "false");
+    updateBodyScrollLock();
+  }
+
+  /* ------------------------------------------------------------------------
+     Quote Shortlist Drawer (Variant-Keyed + Quantity Steppers)
+     ------------------------------------------------------------------------ */
+  function toggleShortlist(productId, explicitVariantIdx) {
+    const vIdx = explicitVariantIdx !== undefined ? explicitVariantIdx : state.activeVariantIndex.get(productId) || 0;
+    const key = makeShortlistKey(productId, vIdx);
+    const idx = state.shortlist.findIndex((i) => i.key === key);
+    const product = state.productsById.get(productId);
+    const variant = product ? (product.variants || [])[vIdx] : null;
+    const label = variant?.model || product?.model || "Fixture";
+
     if (idx >= 0) {
       state.shortlist.splice(idx, 1);
-      showToast("Removed from Quote List");
+      showToast(`Removed ${label} from Quote List`);
     } else {
-      const vIdx = state.activeVariantIndex.get(productId) || 0;
-      state.shortlist.push({ id: productId, variantIdx: vIdx });
-      showToast("Added to Quote List");
+      state.shortlist.push({ key, id: productId, variantIdx: vIdx, qty: 1 });
+      showToast(`Added ${label} to Quote List`);
     }
     saveShortlist();
     renderProducts();
@@ -757,13 +1277,47 @@
     }
   }
 
+  function updateShortlistQty(key, delta) {
+    const idx = state.shortlist.findIndex((i) => i.key === key);
+    if (idx < 0) return;
+    const nextQty = (Number(state.shortlist[idx].qty) || 1) + delta;
+    const pid = state.shortlist[idx].id;
+    if (nextQty <= 0) {
+      state.shortlist.splice(idx, 1);
+      showToast("Removed from Quote List");
+    } else {
+      state.shortlist[idx].qty = nextQty;
+    }
+    saveShortlist();
+    renderDrawer();
+    renderProducts();
+    if (state.modalProduct && state.modalProduct.id === pid) {
+      updateModalVariantState();
+    }
+  }
+
+  function removeShortlistKey(key) {
+    const idx = state.shortlist.findIndex((i) => i.key === key);
+    if (idx < 0) return;
+    const pid = state.shortlist[idx].id;
+    state.shortlist.splice(idx, 1);
+    saveShortlist();
+    renderDrawer();
+    renderProducts();
+    if (state.modalProduct && state.modalProduct.id === pid) {
+      updateModalVariantState();
+    }
+    showToast("Removed from Quote List");
+  }
+
   function updateShortlistBadge() {
-    el.shortlistBadge.textContent = String(state.shortlist.length);
+    const totalQty = getTotalShortlistQty();
+    const lines = state.shortlist.length;
+    el.shortlistBadge.textContent = String(totalQty);
     if (el.contactShortlistLabel) {
-      const n = state.shortlist.length;
       el.contactShortlistLabel.textContent =
-        n > 0
-          ? `Attach my Quote List items (${n} ${n === 1 ? "fixture" : "fixtures"} selected)`
+        lines > 0
+          ? `Attach my Quote List items (${lines} ${lines === 1 ? "item" : "items"}, ${totalQty} pcs selected)`
           : "Attach my Quote List items (0 selected)";
     }
   }
@@ -771,12 +1325,12 @@
   function openDrawer() {
     renderDrawer();
     el.drawer.classList.add("open");
-    document.body.style.overflow = "hidden";
+    updateBodyScrollLock();
   }
 
   function closeDrawer() {
     el.drawer.classList.remove("open");
-    document.body.style.overflow = "";
+    updateBodyScrollLock();
   }
 
   function getShortlistEntries() {
@@ -789,7 +1343,8 @@
           size: "",
           price: product.price,
         };
-        return { product, variant: v };
+        const qty = Math.max(1, Number(entry.qty) || 1);
+        return { key: entry.key, product, variant: v, qty };
       })
       .filter(Boolean);
   }
@@ -801,7 +1356,7 @@
       el.drawerBody.innerHTML = `
         <div class="drawer-empty">
           <p class="drawer-empty-title">Your Quote List is empty</p>
-          <p class="drawer-empty-sub">Tap the bookmark icon on any fixture to shortlist multiple lights and send a single WhatsApp enquiry.</p>
+          <p class="drawer-empty-sub">Tap the bookmark icon on any fixture to shortlist multiple lights and sizes, adjust quantities, and send a single WhatsApp enquiry.</p>
         </div>
       `;
       el.drawerCount.textContent = "0 items";
@@ -811,43 +1366,84 @@
     }
 
     let total = 0;
+    let totalUnits = 0;
     let hasOnRequest = false;
     el.drawerBody.innerHTML = entries
-      .map(({ product, variant }) => {
+      .map(({ key, product, variant, qty }) => {
+        totalUnits += qty;
+        let linePriceText = "Price on Request";
         if (variant.price !== null && variant.price !== undefined) {
-          total += variant.price;
+          const lineTotal = variant.price * qty;
+          total += lineTotal;
+          linePriceText = qty > 1 ? `${formatINR(lineTotal)} (${qty} × ${formatINR(variant.price)})` : formatINR(variant.price);
         } else {
           hasOnRequest = true;
         }
         return `
-          <div class="drawer-item">
+          <div class="drawer-item" data-shortlist-key="${escapeHtml(key)}">
             <img class="drawer-thumb" data-tone="${escapeHtml(product.tone || "ambient")}" src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" />
             <div>
               <div class="drawer-item-title">${escapeHtml(variant.model || product.model)}</div>
               <div class="drawer-item-sub">${escapeHtml(product.category)}${variant.size ? " • " + escapeHtml(variant.size) : ""}</div>
-              <div class="drawer-item-price">${formatINR(variant.price)}</div>
+              <div class="drawer-item-controls">
+                <div class="qty-stepper" aria-label="Quantity for ${escapeHtml(variant.model || product.model)}">
+                  <button type="button" class="qty-btn" data-qty-key="${escapeHtml(key)}" data-qty-delta="-1" aria-label="Decrease quantity">&minus;</button>
+                  <span class="qty-value">${qty}</span>
+                  <button type="button" class="qty-btn" data-qty-key="${escapeHtml(key)}" data-qty-delta="1" aria-label="Increase quantity">+</button>
+                </div>
+                <div class="drawer-item-price">${escapeHtml(linePriceText)}</div>
+              </div>
             </div>
-            <button type="button" class="drawer-remove" data-remove-id="${escapeHtml(product.id)}" aria-label="Remove">&times;</button>
+            <button type="button" class="drawer-remove" data-remove-key="${escapeHtml(key)}" aria-label="Remove">&times;</button>
           </div>
         `;
       })
       .join("");
 
-    el.drawerCount.textContent = `${entries.length} ${entries.length === 1 ? "item" : "items"}`;
+    el.drawerCount.textContent = `${entries.length} ${entries.length === 1 ? "item" : "items"} (${totalUnits} pcs)`;
     el.drawerTotal.textContent = hasOnRequest ? `${formatINR(total)} + POR` : formatINR(total);
 
     const lines = [
       "Hello DECOON Lights,",
-      `I would like to request a quote for ${entries.length} shortlisted lighting fixture(s):`,
+      `I would like to request a quote for ${entries.length} shortlisted lighting fixture(s) (${totalUnits} total pcs):`,
       "",
-      ...entries.map(({ product, variant }, i) => {
+      ...entries.map(({ product, variant, qty }, i) => {
         const sz = variant.size && !(variant.model || "").includes(variant.size) ? ` (${variant.size})` : "";
-        return `${i + 1}. ${variant.model || product.model}${sz} — ${product.category} — ${formatINR(variant.price)}`;
+        const priceInfo =
+          variant.price !== null && variant.price !== undefined
+            ? `Qty: ${qty} × ${formatINR(variant.price)} = ${formatINR(variant.price * qty)}`
+            : `Qty: ${qty} — Price on Request`;
+        return `${i + 1}. ${variant.model || product.model}${sz} — ${product.category} — ${priceInfo}`;
       }),
       "",
+      `Estimated Total: ${hasOnRequest ? `${formatINR(total)} + Price on Request items` : formatINR(total)}`,
       "Please share availability and best wholesale/retail pricing.",
     ];
     el.drawerWhatsappBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+  }
+
+  /* ------------------------------------------------------------------------
+     Contact Form Validation (Consistent for WhatsApp & Email)
+     ------------------------------------------------------------------------ */
+  function setFieldError(inputEl, message) {
+    if (!inputEl) return;
+    const wrap = inputEl.closest(".form-field");
+    if (!wrap) return;
+    let errEl = wrap.querySelector(".field-error-msg");
+    if (message) {
+      wrap.classList.add("has-error");
+      inputEl.setAttribute("aria-invalid", "true");
+      if (!errEl) {
+        errEl = document.createElement("span");
+        errEl.className = "field-error-msg";
+        wrap.appendChild(errEl);
+      }
+      errEl.textContent = message;
+    } else {
+      wrap.classList.remove("has-error");
+      inputEl.removeAttribute("aria-invalid");
+      if (errEl) errEl.remove();
+    }
   }
 
   function buildContactEnquiryPayload() {
@@ -858,10 +1454,32 @@
     const category = el.contactCategory?.value || "Multiple / Full Catalogue";
     const message = (el.contactMessage?.value || "").trim();
 
-    if (!name || !phone) {
-      showToast("Please enter your name and phone / WhatsApp number");
-      if (!name) el.contactName?.focus();
-      else el.contactPhone?.focus();
+    let firstInvalid = null;
+
+    if (!name) {
+      setFieldError(el.contactName, "Please enter your full name or company name.");
+      firstInvalid = firstInvalid || el.contactName;
+    } else {
+      setFieldError(el.contactName, "");
+    }
+
+    if (!phone) {
+      setFieldError(el.contactPhone, "Please enter your phone or WhatsApp number.");
+      firstInvalid = firstInvalid || el.contactPhone;
+    } else {
+      setFieldError(el.contactPhone, "");
+    }
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setFieldError(el.contactEmail, "Please enter a valid email address.");
+      firstInvalid = firstInvalid || el.contactEmail;
+    } else {
+      setFieldError(el.contactEmail, "");
+    }
+
+    if (firstInvalid) {
+      showToast("Please complete the highlighted required fields");
+      firstInvalid.focus();
       return null;
     }
 
@@ -879,10 +1497,15 @@
     if (el.contactIncludeShortlist?.checked) {
       const entries = getShortlistEntries();
       if (entries.length > 0) {
-        lines.push("", `Shortlisted Fixtures (${entries.length}):`);
-        entries.forEach(({ product, variant }, idx) => {
+        const totalUnits = entries.reduce((s, e) => s + e.qty, 0);
+        lines.push("", `Shortlisted Fixtures (${entries.length} items, ${totalUnits} pcs):`);
+        entries.forEach(({ product, variant, qty }, idx) => {
           const sz = variant.size && !(variant.model || "").includes(variant.size) ? ` (${variant.size})` : "";
-          lines.push(`${idx + 1}. ${variant.model || product.model}${sz} — ${product.category} — ${formatINR(variant.price)}`);
+          const priceStr =
+            variant.price !== null && variant.price !== undefined
+              ? `Qty: ${qty} × ${formatINR(variant.price)} = ${formatINR(variant.price * qty)}`
+              : `Qty: ${qty} — Price on Request`;
+          lines.push(`${idx + 1}. ${variant.model || product.model}${sz} — ${product.category} — ${priceStr}`);
         });
       }
     }
@@ -905,19 +1528,36 @@
     el.finishFilter.value = "all";
     el.priceFilter.value = "all";
     el.sortSelect.value = "featured";
-    applyFilters(true);
+    applyFilters(true, "push");
   }
 
+  /* ------------------------------------------------------------------------
+     Event Bindings & Scroll Behaviors
+     ------------------------------------------------------------------------ */
   function bindEvents() {
+    // Live search with auto-scroll to #catalogue when searching from another section
     let searchTimer = null;
     el.searchInput.addEventListener("input", () => {
       const val = el.searchInput.value;
       el.searchClearBtn.classList.toggle("visible", val.length > 0);
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => {
+        const hadQuery = Boolean(state.searchQuery.trim());
+        const hasQuery = Boolean(val.trim());
         state.similarToId = null;
         state.searchQuery = val;
-        applyFilters(true);
+        applyFilters(true, hadQuery !== hasQuery ? "push" : "replace");
+
+        if (hasQuery) {
+          const catEl = document.getElementById("catalogue");
+          if (catEl) {
+            const rect = catEl.getBoundingClientRect();
+            const isOutOfView = rect.top > window.innerHeight * 0.55 || rect.bottom < 160;
+            if (isOutOfView) {
+              catEl.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          }
+        }
       }, 150);
     });
 
@@ -925,11 +1565,26 @@
       el.searchInput.value = "";
       el.searchClearBtn.classList.remove("visible");
       state.searchQuery = "";
-      applyFilters(true);
+      applyFilters(true, "push");
       el.searchInput.focus();
     });
 
-    // New Arrivals Carousel controls & card click
+    // Mobile hamburger menu drawer
+    if (el.mobileMenuBtn) {
+      el.mobileMenuBtn.addEventListener("click", openMobileNav);
+    }
+    if (el.mobileNavCloseBtn) {
+      el.mobileNavCloseBtn.addEventListener("click", closeMobileNav);
+    }
+    if (el.mobileNavDrawer) {
+      el.mobileNavDrawer.addEventListener("click", (e) => {
+        if (e.target === el.mobileNavDrawer || e.target.closest(".mobile-nav-link")) {
+          closeMobileNav();
+        }
+      });
+    }
+
+    // New Arrivals Carousel controls, scroll tracking & card click
     if (el.arrivalsPrevBtn && el.arrivalsTrack) {
       el.arrivalsPrevBtn.addEventListener("click", () => {
         el.arrivalsTrack.scrollBy({ left: -el.arrivalsTrack.clientWidth * 0.78, behavior: "smooth" });
@@ -941,17 +1596,61 @@
       });
     }
     if (el.arrivalsTrack) {
+      el.arrivalsTrack.addEventListener("scroll", updateArrivalsCarouselUI, { passive: true });
       el.arrivalsTrack.addEventListener("click", (e) => {
         const card = e.target.closest("[data-open-modal]");
-        if (card) openModal(card.dataset.openModal);
+        if (card) openModal(card.dataset.openModal, { source: "arrivals" });
       });
     }
     if (el.viewAllNewBtn) {
       el.viewAllNewBtn.addEventListener("click", () => {
-        state.similarToId = null;
-        state.selectedCategory = "New Arrivals";
-        applyFilters(true);
-        document.getElementById("catalogue").scrollIntoView({ behavior: "smooth", block: "start" });
+        selectCategorySmart("New Arrivals", { scrollToCatalogue: true });
+      });
+    }
+
+    // Category rail scroll fades
+    if (el.categoryPills) {
+      el.categoryPills.addEventListener("scroll", updateCategoryRailFades, { passive: true });
+    }
+    window.addEventListener(
+      "resize",
+      () => {
+        updateCategoryRailFades();
+        updateArrivalsCarouselUI();
+      },
+      { passive: true }
+    );
+
+    // Smart auto-hide sticky filter bar on scroll down + Floating Back-to-Top button
+    let lastScrollY = window.scrollY;
+    window.addEventListener(
+      "scroll",
+      () => {
+        const y = window.scrollY;
+        if (el.backToTopBtn) {
+          el.backToTopBtn.classList.toggle("visible", y > 700);
+        }
+        if (el.filterBar && window.innerWidth > 900) {
+          const catEl = document.getElementById("catalogue");
+          const catTop = catEl ? catEl.offsetTop : 800;
+          const scrollingDown = y > lastScrollY + 8;
+          const scrollingUp = y < lastScrollY - 8;
+          if (y < catTop + 180) {
+            el.filterBar.classList.remove("is-hidden");
+          } else if (scrollingDown && !el.filterBar.contains(document.activeElement)) {
+            el.filterBar.classList.add("is-hidden");
+          } else if (scrollingUp) {
+            el.filterBar.classList.remove("is-hidden");
+          }
+        }
+        lastScrollY = y;
+      },
+      { passive: true }
+    );
+
+    if (el.backToTopBtn) {
+      el.backToTopBtn.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
       });
     }
 
@@ -959,62 +1658,86 @@
     el.collectionsGrid.addEventListener("click", (e) => {
       const btn = e.target.closest(".collection-card");
       if (!btn) return;
-      state.similarToId = null;
-      state.selectedCategory = btn.dataset.category;
-      applyFilters(true);
-      document.getElementById("catalogue").scrollIntoView({ behavior: "smooth", block: "start" });
+      selectCategorySmart(btn.dataset.category, { scrollToCatalogue: true });
     });
 
     // Category pills
     el.categoryPills.addEventListener("click", (e) => {
       const btn = e.target.closest(".pill-btn");
       if (!btn) return;
-      state.similarToId = null;
-      state.selectedCategory = btn.dataset.category;
-      applyFilters(true);
+      selectCategorySmart(btn.dataset.category, { scrollToCatalogue: false });
     });
 
     // Footer categories
     el.footerCategories.addEventListener("click", (e) => {
       const link = e.target.closest("[data-footer-cat]");
       if (!link) return;
-      state.similarToId = null;
-      state.selectedCategory = link.dataset.footerCat;
-      applyFilters(true);
+      e.preventDefault();
+      selectCategorySmart(link.dataset.footerCat, { scrollToCatalogue: true });
     });
+
+    // Removable Active Filter Chips
+    if (el.activeFiltersBar) {
+      el.activeFiltersBar.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-remove-filter]");
+        if (!btn) return;
+        const key = btn.dataset.removeFilter;
+        if (key === "all") {
+          resetAllFilters();
+          return;
+        }
+        if (key === "category") state.selectedCategory = "All";
+        if (key === "finish") {
+          state.selectedFinish = "all";
+          if (el.finishFilter) el.finishFilter.value = "all";
+        }
+        if (key === "price") {
+          state.selectedPrice = "all";
+          if (el.priceFilter) el.priceFilter.value = "all";
+        }
+        if (key === "q") {
+          state.searchQuery = "";
+          if (el.searchInput) el.searchInput.value = "";
+          if (el.searchClearBtn) el.searchClearBtn.classList.remove("visible");
+        }
+        if (key === "sort") {
+          state.sortBy = "featured";
+          if (el.sortSelect) el.sortSelect.value = "featured";
+        }
+        applyFilters(true, "push");
+      });
+    }
 
     // Dropdown filters
     el.finishFilter.addEventListener("change", () => {
       state.similarToId = null;
       state.selectedFinish = el.finishFilter.value;
-      applyFilters(true);
+      applyFilters(true, "push");
     });
     el.priceFilter.addEventListener("change", () => {
       state.similarToId = null;
       state.selectedPrice = el.priceFilter.value;
-      applyFilters(true);
+      applyFilters(true, "push");
     });
     el.sortSelect.addEventListener("change", () => {
       state.sortBy = el.sortSelect.value;
-      applyFilters(true);
+      applyFilters(true, "push");
     });
 
     // Grid density toggle
     if (el.density4Btn && el.density3Btn) {
-      el.density4Btn.addEventListener("click", () => {
-        el.productGrid.classList.remove("editorial-3");
-        el.density4Btn.classList.add("active");
-        el.density3Btn.classList.remove("active");
-      });
-      el.density3Btn.addEventListener("click", () => {
-        el.productGrid.classList.add("editorial-3");
-        el.density3Btn.classList.add("active");
-        el.density4Btn.classList.remove("active");
-      });
+      el.density4Btn.addEventListener("click", () => setGridDensity("4", "push"));
+      el.density3Btn.addEventListener("click", () => setGridDensity("3", "push"));
     }
 
     if (el.similarBannerClearBtn) {
       el.similarBannerClearBtn.addEventListener("click", clearSimilarFilter);
+    }
+
+    if (el.shareFiltersBtn) {
+      el.shareFiltersBtn.addEventListener("click", () => {
+        copyShareLink(window.location.href, "Shareable filter link copied!");
+      });
     }
 
     el.resetFiltersBtn.addEventListener("click", resetAllFilters);
@@ -1047,17 +1770,45 @@
         return;
       }
       const openTrigger = e.target.closest("[data-open-modal]");
-      if (openTrigger) openModal(openTrigger.dataset.openModal);
+      if (openTrigger) openModal(openTrigger.dataset.openModal, { source: "grid" });
     });
 
-    // Modal controls
-    el.modalCloseBtn.addEventListener("click", closeModal);
+    // Modal controls (including Prev/Next & Fullscreen Lightbox)
+    el.modalCloseBtn.addEventListener("click", () => closeModal());
     el.modal.addEventListener("click", (e) => {
       if (e.target === el.modal) closeModal();
     });
-    el.modalStage.addEventListener("click", () => {
+    if (el.modalPrevBtn) {
+      el.modalPrevBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        navigateModal(-1);
+      });
+    }
+    if (el.modalNextBtn) {
+      el.modalNextBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        navigateModal(1);
+      });
+    }
+    if (el.modalFullscreenBtn) {
+      el.modalFullscreenBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openFullscreenLightbox();
+      });
+    }
+    el.modalStage.addEventListener("click", (e) => {
+      if (e.target.closest("button")) return;
       el.modalStage.classList.toggle("zoomed");
     });
+    if (el.lightbox) {
+      el.lightboxCloseBtn?.addEventListener("click", closeFullscreenLightbox);
+      el.lightbox.addEventListener("click", (e) => {
+        if (e.target === el.lightbox) closeFullscreenLightbox();
+      });
+      el.lightboxStage?.addEventListener("click", () => {
+        el.lightboxStage.classList.toggle("zoomed");
+      });
+    }
     el.modalThumbs.addEventListener("click", (e) => {
       const btn = e.target.closest(".modal-thumb-btn");
       if (!btn) return;
@@ -1071,6 +1822,7 @@
       state.activeVariantIndex.set(state.modalProduct.id, Number(btn.dataset.modalVariant));
       updateModalVariantState();
       renderProducts();
+      syncUrlFromState("push");
     });
     el.modalShortlistBtn.addEventListener("click", () => {
       if (state.modalProduct) toggleShortlist(state.modalProduct.id);
@@ -1086,30 +1838,43 @@
         showToast(`Model code: ${code}`);
       }
     });
+    if (el.modalShareBtn) {
+      el.modalShareBtn.addEventListener("click", () => {
+        if (!state.modalProduct) return;
+        const vIdx = state.activeVariantIndex.get(state.modalProduct.id) || 0;
+        const shareUrl = buildProductShareUrl(state.modalProduct, vIdx);
+        copyShareLink(shareUrl, `Product link copied for ${state.modalProduct.model}!`);
+      });
+    }
     if (el.modalSimilarGrid) {
       el.modalSimilarGrid.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-modal-switch]");
-        if (btn) openModal(btn.dataset.modalSwitch);
+        if (btn) openModal(btn.dataset.modalSwitch, { keepNavList: true });
       });
     }
     if (el.modalViewAllSimilarBtn) {
       el.modalViewAllSimilarBtn.addEventListener("click", () => {
         if (!state.modalProduct) return;
         const pid = state.modalProduct.id;
-        closeModal();
+        closeModal({ updateUrl: false });
         activateSimilarFilter(pid);
       });
     }
 
-    // Drawer controls
+    // Drawer controls (with quantity stepper & variant-keyed removal)
     el.shortlistToggleBtn.addEventListener("click", openDrawer);
     el.drawerCloseBtn.addEventListener("click", closeDrawer);
     el.drawer.addEventListener("click", (e) => {
       if (e.target === el.drawer) closeDrawer();
     });
     el.drawerBody.addEventListener("click", (e) => {
-      const rm = e.target.closest("[data-remove-id]");
-      if (rm) toggleShortlist(rm.dataset.removeId);
+      const qtyBtn = e.target.closest("[data-qty-key]");
+      if (qtyBtn) {
+        updateShortlistQty(qtyBtn.dataset.qtyKey, Number(qtyBtn.dataset.qtyDelta));
+        return;
+      }
+      const rm = e.target.closest("[data-remove-key]");
+      if (rm) removeShortlistKey(rm.dataset.removeKey);
     });
     el.drawerClearBtn.addEventListener("click", () => {
       if (state.shortlist.length === 0) return;
@@ -1117,10 +1882,16 @@
       saveShortlist();
       renderDrawer();
       renderProducts();
+      if (state.modalProduct) updateModalVariantState();
       showToast("Quote List cleared");
     });
 
-    // Contact Us Enquiry Form
+    // Contact Us Enquiry Form (Consistent validation for both WhatsApp & Email)
+    [el.contactName, el.contactPhone, el.contactEmail].forEach((inp) => {
+      if (!inp) return;
+      inp.addEventListener("input", () => setFieldError(inp, ""));
+    });
+
     if (el.contactForm) {
       el.contactForm.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -1141,10 +1912,38 @@
       });
     }
 
+    // Browser Back / Forward navigation sync
+    window.addEventListener("popstate", () => {
+      restoreStateFromUrl(false);
+    });
+
+    // Keyboard shortcuts: Escape + Left/Right modal navigation
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        if (el.modal.classList.contains("open")) closeModal();
-        if (el.drawer.classList.contains("open")) closeDrawer();
+        if (state.lightboxOpen) {
+          closeFullscreenLightbox();
+        } else if (el.modal.classList.contains("open")) {
+          closeModal();
+        } else if (el.drawer.classList.contains("open")) {
+          closeDrawer();
+        } else if (el.mobileNavDrawer && el.mobileNavDrawer.classList.contains("open")) {
+          closeMobileNav();
+        }
+        return;
+      }
+
+      if (
+        el.modal.classList.contains("open") &&
+        !state.lightboxOpen &&
+        !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName || "")
+      ) {
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          navigateModal(-1);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          navigateModal(1);
+        }
       }
     });
   }
