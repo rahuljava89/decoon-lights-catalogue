@@ -1797,8 +1797,8 @@
       });
     }
     el.modalStage.addEventListener("click", (e) => {
-      if (e.target.closest("button")) return;
-      el.modalStage.classList.toggle("zoomed");
+      if (e.target.closest("button") || e.target.closest(".modal-stage-controls")) return;
+      openFullscreenLightbox();
     });
     if (el.lightbox) {
       el.lightboxCloseBtn?.addEventListener("click", closeFullscreenLightbox);

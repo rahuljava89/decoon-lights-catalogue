@@ -2419,6 +2419,7 @@ a {
   max-width: 100%;
   object-fit: contain;
   border-radius: 6px;
+  cursor: zoom-in;
   transition: transform 0.38s var(--ease-out);
 }
 
