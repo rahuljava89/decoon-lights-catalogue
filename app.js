@@ -1,6 +1,6 @@
 /* ==========================================================================
    DECOON Lights — Static Product Catalogue Application Logic
-   Zero-dependency vanilla JavaScript with fast client-side search & filters
+   Zero-dependency vanilla JavaScript with New Arrivals showcase & fast filters
    ========================================================================== */
 
 (function () {
@@ -21,12 +21,11 @@
     sortBy: "featured",
     searchQuery: "",
     visibleCount: PAGE_SIZE,
-    activeVariantIndex: new Map(), // productId -> variantIdx
-    shortlist: loadShortlist(), // array of { id, variantIdx }
+    activeVariantIndex: new Map(),
+    shortlist: loadShortlist(),
     modalProduct: null,
   };
 
-  // DOM References
   const el = {
     searchInput: document.getElementById("searchInput"),
     searchClearBtn: document.getElementById("searchClearBtn"),
@@ -34,11 +33,18 @@
     shortlistBadge: document.getElementById("shortlistBadge"),
     metricTotal: document.getElementById("metricTotal"),
     metricCategories: document.getElementById("metricCategories"),
+    metricNew: document.getElementById("metricNew"),
+    arrivalsTrack: document.getElementById("arrivalsTrack"),
+    arrivalsPrevBtn: document.getElementById("arrivalsPrevBtn"),
+    arrivalsNextBtn: document.getElementById("arrivalsNextBtn"),
+    viewAllNewBtn: document.getElementById("viewAllNewBtn"),
     collectionsGrid: document.getElementById("collectionsGrid"),
     categoryPills: document.getElementById("categoryPills"),
     finishFilter: document.getElementById("finishFilter"),
     priceFilter: document.getElementById("priceFilter"),
     sortSelect: document.getElementById("sortSelect"),
+    density4Btn: document.getElementById("density4Btn"),
+    density3Btn: document.getElementById("density3Btn"),
     resultsSummary: document.getElementById("resultsSummary"),
     resetFiltersBtn: document.getElementById("resetFiltersBtn"),
     productGrid: document.getElementById("productGrid"),
@@ -49,7 +55,6 @@
     loadMoreBtn: document.getElementById("loadMoreBtn"),
     footerCategories: document.getElementById("footerCategories"),
 
-    // Modal
     modal: document.getElementById("productModal"),
     modalCloseBtn: document.getElementById("modalCloseBtn"),
     modalVisual: document.getElementById("modalVisual"),
@@ -67,7 +72,6 @@
     modalShortlistBtn: document.getElementById("modalShortlistBtn"),
     modalCopyBtn: document.getElementById("modalCopyBtn"),
 
-    // Drawer
     drawer: document.getElementById("shortlistDrawer"),
     drawerCloseBtn: document.getElementById("drawerCloseBtn"),
     drawerBody: document.getElementById("drawerBody"),
@@ -79,9 +83,6 @@
     toast: document.getElementById("toast"),
   };
 
-  /* ------------------------------------------------------------------------
-     Helpers
-     ------------------------------------------------------------------------ */
   function formatINR(amount) {
     if (amount === null || amount === undefined || Number.isNaN(amount)) {
       return "Price on Request";
@@ -134,7 +135,7 @@
     const priceStr = v.price !== null && v.price !== undefined ? formatINR(v.price) : "Price on Request";
     const msg = [
       "Hello DECOON Lights,",
-      `I would like to enquire about:`,
+      "I would like to enquire about:",
       `• Model: ${modelStr}${sizeStr}`,
       `• Category: ${product.category}`,
       product.color ? `• Finish: ${product.color}` : null,
@@ -154,9 +155,6 @@
     toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2400);
   }
 
-  /* ------------------------------------------------------------------------
-     Initialization & Data Loading
-     ------------------------------------------------------------------------ */
   async function init() {
     try {
       const res = await fetch("data/products.json");
@@ -175,22 +173,25 @@
           p.collection,
           p.color,
           p.specs,
+          p.isNew ? "new arrival 2026" : "",
           ...(p.variants || []).map((v) => `${v.model} ${v.size} ${v.color}`),
         ]
           .join(" ")
           .toLowerCase(),
       }));
 
+      const newItems = state.products.filter((p) => p.isNew);
       el.metricTotal.textContent = state.products.length.toLocaleString("en-IN");
       el.metricCategories.textContent = String(state.categories.length);
+      if (el.metricNew) el.metricNew.textContent = String(newItems.length);
 
       populateFinishFilter();
+      renderNewArrivals(newItems);
       renderCollections();
-      renderCategoryPills();
+      renderCategoryPills(newItems.length);
       renderFooterCategories();
       updateShortlistBadge();
 
-      // Support URL hash / query param (?category=Chandeliers)
       const params = new URLSearchParams(window.location.search);
       const urlCat = params.get("category");
       if (urlCat && state.categories.some((c) => c.name.toLowerCase() === urlCat.toLowerCase())) {
@@ -211,6 +212,7 @@
       "Gold",
       "Black",
       "Antique Brass",
+      "Antique Brown",
       "Chrome",
       "Rose Gold",
       "White",
@@ -233,33 +235,69 @@
         .join("");
   }
 
-  /* ------------------------------------------------------------------------
-     Rendering Sections
-     ------------------------------------------------------------------------ */
+  function renderNewArrivals(newItems) {
+    if (!el.arrivalsTrack || newItems.length === 0) return;
+    el.arrivalsTrack.innerHTML = newItems
+      .map((p) => {
+        const priceLabel = p.price !== null && p.price !== undefined ? formatINR(p.price) : "Price on Request";
+        return `
+          <article class="arrival-card" data-open-modal="${escapeHtml(p.id)}">
+            <div class="arrival-media">
+              <span class="arrival-tag">New 2026</span>
+              <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" />
+              <div class="arrival-scrim"></div>
+              <div class="arrival-overlay">
+                <div class="arrival-cat">${escapeHtml(p.category)}</div>
+                <h3 class="arrival-model">${escapeHtml(p.model)}</h3>
+                <div class="arrival-specs">${escapeHtml(p.specs || p.name)}</div>
+                <div class="arrival-bottom">
+                  <span class="arrival-price">${escapeHtml(priceLabel)}</span>
+                  <span class="arrival-cta">Inspect &rarr;</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+  }
+
   function renderCollections() {
     el.collectionsGrid.innerHTML = state.categories
       .map((cat) => {
         const isActive = state.selectedCategory === cat.name;
-        const fromPrice = cat.minPrice ? `From ${formatINR(cat.minPrice)}` : `${cat.count} designs`;
+        const fromPrice = cat.minPrice ? `From ${formatINR(cat.minPrice)}` : "Price on Request";
         return `
           <button type="button" class="collection-card ${isActive ? "active" : ""}" data-category="${escapeHtml(cat.name)}">
             <div class="collection-thumb" data-tone="${escapeHtml(cat.coverTone || "ambient")}">
               <img src="${escapeHtml(cat.coverImage)}" alt="${escapeHtml(cat.name)}" loading="lazy" decoding="async" />
             </div>
-            <span class="collection-name">${escapeHtml(cat.name)}</span>
-            <span class="collection-meta">${cat.count} items &bull; ${escapeHtml(fromPrice)}</span>
+            <div class="collection-scrim"></div>
+            <div class="collection-overlay">
+              <span class="collection-rule"></span>
+              <span class="collection-name">${escapeHtml(cat.name)}</span>
+              <span class="collection-meta">${cat.count} designs &bull; ${escapeHtml(fromPrice)}</span>
+            </div>
           </button>
         `;
       })
       .join("");
   }
 
-  function renderCategoryPills() {
+  function renderCategoryPills(newCount) {
     const allPill = `
       <button type="button" class="pill-btn ${state.selectedCategory === "All" ? "active" : ""}" data-category="All" role="tab" aria-selected="${state.selectedCategory === "All"}">
         All <span class="pill-count">${state.products.length}</span>
       </button>
     `;
+    const newPill =
+      newCount > 0
+        ? `
+      <button type="button" class="pill-btn pill-new ${state.selectedCategory === "New Arrivals" ? "active" : ""}" data-category="New Arrivals" role="tab" aria-selected="${state.selectedCategory === "New Arrivals"}">
+        New Arrivals <span class="pill-count">${newCount}</span>
+      </button>
+    `
+        : "";
     const catPills = state.categories
       .map(
         (cat) => `
@@ -269,7 +307,7 @@
     `
       )
       .join("");
-    el.categoryPills.innerHTML = allPill + catPills;
+    el.categoryPills.innerHTML = allPill + newPill + catPills;
   }
 
   function renderFooterCategories() {
@@ -281,9 +319,6 @@
       .join("");
   }
 
-  /* ------------------------------------------------------------------------
-     Filtering & Sorting
-     ------------------------------------------------------------------------ */
   function applyFilters(resetPagination = true) {
     if (resetPagination) {
       state.visibleCount = PAGE_SIZE;
@@ -293,7 +328,9 @@
     const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
 
     let list = state.products.filter((p) => {
-      if (state.selectedCategory !== "All" && p.category !== state.selectedCategory) {
+      if (state.selectedCategory === "New Arrivals") {
+        if (!p.isNew) return false;
+      } else if (state.selectedCategory !== "All" && p.category !== state.selectedCategory) {
         return false;
       }
       if (state.selectedFinish !== "all") {
@@ -318,8 +355,9 @@
       return true;
     });
 
-    // Sort
-    if (state.sortBy === "price-asc") {
+    if (state.sortBy === "new-first") {
+      list = [...list].sort((a, b) => Number(Boolean(b.isNew)) - Number(Boolean(a.isNew)) || a._order - b._order);
+    } else if (state.sortBy === "price-asc") {
       list = [...list].sort((a, b) => {
         if (a.price === null && b.price === null) return a._order - b._order;
         if (a.price === null) return 1;
@@ -391,7 +429,10 @@
       <article class="product-card" data-id="${escapeHtml(p.id)}">
         <div class="product-media" data-tone="${escapeHtml(p.tone || "ambient")}" data-open-modal="${escapeHtml(p.id)}">
           <div class="media-badges">
-            <span class="cat-tag">${escapeHtml(p.category)}</span>
+            <div class="badge-stack">
+              <span class="cat-tag">${escapeHtml(p.category)}</span>
+              ${p.isNew ? `<span class="new-tag">New</span>` : ""}
+            </div>
             <button type="button" class="fav-btn ${saved ? "saved" : ""}" data-toggle-shortlist="${escapeHtml(p.id)}" aria-label="${saved ? "Remove from quote list" : "Add to quote list"}" title="${saved ? "Saved in Quote List" : "Add to Quote List"}">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="${saved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
@@ -403,9 +444,7 @@
         </div>
 
         <div class="product-body">
-          <div class="product-model-row">
-            <h3 class="product-model" data-open-modal="${escapeHtml(p.id)}">${escapeHtml(p.model)}</h3>
-          </div>
+          <h3 class="product-model" data-open-modal="${escapeHtml(p.id)}">${escapeHtml(p.model)}</h3>
           ${p.color ? `<div class="product-finish">${escapeHtml(p.color)}</div>` : ""}
           ${p.specs ? `<p class="product-specs">${escapeHtml(p.specs)}</p>` : ""}
           ${variantsHtml}
@@ -428,7 +467,7 @@
     const catLabel = state.selectedCategory === "All" ? "all collections" : state.selectedCategory;
     el.resultsSummary.innerHTML =
       total === 0
-        ? `No products matching your current filters.`
+        ? "No fixtures matching your current filters."
         : `Showing <strong>${shown}</strong> of <strong>${total}</strong> fixtures in <strong>${escapeHtml(catLabel)}</strong>`;
 
     if (total === 0) {
@@ -439,8 +478,7 @@
     }
 
     el.emptyState.hidden = true;
-    const slice = state.filtered.slice(0, shown);
-    el.productGrid.innerHTML = slice.map(renderProductCard).join("");
+    el.productGrid.innerHTML = state.filtered.slice(0, shown).map(renderProductCard).join("");
 
     if (shown < total) {
       el.loadMoreWrap.hidden = false;
@@ -451,9 +489,6 @@
     }
   }
 
-  /* ------------------------------------------------------------------------
-     Lightbox Modal
-     ------------------------------------------------------------------------ */
   function openModal(productId) {
     const product = state.products.find((p) => p.id === productId);
     if (!product) return;
@@ -464,7 +499,6 @@
     el.modalMainImg.src = product.image;
     el.modalMainImg.alt = product.name;
 
-    // Gallery thumbnails if product has 2+ photos
     const gallery = product.gallery && product.gallery.length > 1 ? product.gallery : [];
     if (gallery.length > 1) {
       el.modalThumbs.hidden = false;
@@ -507,10 +541,9 @@
     } else {
       el.modalPrice.textContent = "Price on Request";
       el.modalPrice.classList.add("on-request");
-      el.modalPriceNote.textContent = "Contact DECOON Lights for current pricing";
+      el.modalPriceNote.textContent = "Contact DECOON Lights for retail / OEM pricing";
     }
 
-    // Variants picker
     if (variants.length > 1) {
       el.modalVariantsSection.hidden = false;
       el.modalVariantsList.innerHTML = variants
@@ -528,13 +561,12 @@
       el.modalVariantsList.innerHTML = "";
     }
 
-    // Specs table
     const rows = [
       ["Model Code", activeV.model || p.model],
       ["Category", p.category],
       ["Collection", p.collection],
       p.color || activeV.color ? ["Body Finish", activeV.color || p.color] : null,
-      activeV.size ? ["Size / Option", activeV.size] : null,
+      activeV.size ? ["Option", activeV.size] : null,
       p.specs ? ["Specifications", p.specs] : null,
       ["Supply", "Retail, Wholesale & OEM"],
     ].filter(Boolean);
@@ -561,9 +593,6 @@
     state.modalProduct = null;
   }
 
-  /* ------------------------------------------------------------------------
-     Shortlist / Quote Drawer
-     ------------------------------------------------------------------------ */
   function toggleShortlist(productId) {
     const idx = state.shortlist.findIndex((i) => i.id === productId);
     if (idx >= 0) {
@@ -617,7 +646,7 @@
       el.drawerBody.innerHTML = `
         <div style="text-align:center; padding: 48px 16px; color: var(--ink-muted);">
           <p style="margin:0 0 8px; font-weight:600; color:var(--ink-primary);">Your Quote List is empty</p>
-          <p style="margin:0; font-size:0.84rem;">Tap the bookmark icon on any fixture to shortlist multiple lights and request a single WhatsApp quote.</p>
+          <p style="margin:0; font-size:0.84rem;">Tap the bookmark icon on any fixture to shortlist multiple lights and send a single WhatsApp enquiry.</p>
         </div>
       `;
       el.drawerCount.textContent = "0 items";
@@ -637,7 +666,7 @@
         }
         return `
           <div class="drawer-item">
-            <img class="drawer-thumb" data-tone="${escapeHtml(product.tone || "light")}" src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" />
+            <img class="drawer-thumb" data-tone="${escapeHtml(product.tone || "ambient")}" src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" />
             <div>
               <div class="drawer-item-title">${escapeHtml(variant.model || product.model)}</div>
               <div class="drawer-item-sub">${escapeHtml(product.category)}${variant.size ? " • " + escapeHtml(variant.size) : ""}</div>
@@ -666,9 +695,6 @@
     el.drawerWhatsappBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
   }
 
-  /* ------------------------------------------------------------------------
-     Event Listeners
-     ------------------------------------------------------------------------ */
   function resetAllFilters() {
     state.selectedCategory = "All";
     state.selectedFinish = "all";
@@ -684,7 +710,6 @@
   }
 
   function bindEvents() {
-    // Search with lightweight debounce
     let searchTimer = null;
     el.searchInput.addEventListener("input", () => {
       const val = el.searchInput.value;
@@ -704,7 +729,32 @@
       el.searchInput.focus();
     });
 
-    // Category cards
+    // New Arrivals Carousel controls & card click
+    if (el.arrivalsPrevBtn && el.arrivalsTrack) {
+      el.arrivalsPrevBtn.addEventListener("click", () => {
+        el.arrivalsTrack.scrollBy({ left: -el.arrivalsTrack.clientWidth * 0.78, behavior: "smooth" });
+      });
+    }
+    if (el.arrivalsNextBtn && el.arrivalsTrack) {
+      el.arrivalsNextBtn.addEventListener("click", () => {
+        el.arrivalsTrack.scrollBy({ left: el.arrivalsTrack.clientWidth * 0.78, behavior: "smooth" });
+      });
+    }
+    if (el.arrivalsTrack) {
+      el.arrivalsTrack.addEventListener("click", (e) => {
+        const card = e.target.closest("[data-open-modal]");
+        if (card) openModal(card.dataset.openModal);
+      });
+    }
+    if (el.viewAllNewBtn) {
+      el.viewAllNewBtn.addEventListener("click", () => {
+        state.selectedCategory = "New Arrivals";
+        applyFilters(true);
+        document.getElementById("catalogue").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+
+    // Collection tiles
     el.collectionsGrid.addEventListener("click", (e) => {
       const btn = e.target.closest(".collection-card");
       if (!btn) return;
@@ -734,27 +784,38 @@
       state.selectedFinish = el.finishFilter.value;
       applyFilters(true);
     });
-
     el.priceFilter.addEventListener("change", () => {
       state.selectedPrice = el.priceFilter.value;
       applyFilters(true);
     });
-
     el.sortSelect.addEventListener("change", () => {
       state.sortBy = el.sortSelect.value;
       applyFilters(true);
     });
 
+    // Grid density toggle
+    if (el.density4Btn && el.density3Btn) {
+      el.density4Btn.addEventListener("click", () => {
+        el.productGrid.classList.remove("editorial-3");
+        el.density4Btn.classList.add("active");
+        el.density3Btn.classList.remove("active");
+      });
+      el.density3Btn.addEventListener("click", () => {
+        el.productGrid.classList.add("editorial-3");
+        el.density3Btn.classList.add("active");
+        el.density4Btn.classList.remove("active");
+      });
+    }
+
     el.resetFiltersBtn.addEventListener("click", resetAllFilters);
     el.emptyResetBtn.addEventListener("click", resetAllFilters);
 
-    // Load more
     el.loadMoreBtn.addEventListener("click", () => {
       state.visibleCount += PAGE_SIZE;
       renderProducts();
     });
 
-    // Product grid delegation (variant switcher, shortlist toggle, modal open)
+    // Product grid delegation
     el.productGrid.addEventListener("click", (e) => {
       const favBtn = e.target.closest("[data-toggle-shortlist]");
       if (favBtn) {
@@ -762,20 +823,15 @@
         toggleShortlist(favBtn.dataset.toggleShortlist);
         return;
       }
-
       const vChip = e.target.closest(".variant-chip[data-variant-idx]");
       if (vChip) {
         const container = vChip.closest(".card-variants");
-        const pid = container.dataset.productId;
-        state.activeVariantIndex.set(pid, Number(vChip.dataset.variantIdx));
+        state.activeVariantIndex.set(container.dataset.productId, Number(vChip.dataset.variantIdx));
         renderProducts();
         return;
       }
-
       const openTrigger = e.target.closest("[data-open-modal]");
-      if (openTrigger) {
-        openModal(openTrigger.dataset.openModal);
-      }
+      if (openTrigger) openModal(openTrigger.dataset.openModal);
     });
 
     // Modal controls
@@ -783,11 +839,9 @@
     el.modal.addEventListener("click", (e) => {
       if (e.target === el.modal) closeModal();
     });
-
     el.modalStage.addEventListener("click", () => {
       el.modalStage.classList.toggle("zoomed");
     });
-
     el.modalThumbs.addEventListener("click", (e) => {
       const btn = e.target.closest(".modal-thumb-btn");
       if (!btn) return;
@@ -795,7 +849,6 @@
       el.modalStage.classList.remove("zoomed");
       el.modalThumbs.querySelectorAll(".modal-thumb-btn").forEach((b) => b.classList.toggle("active", b === btn));
     });
-
     el.modalVariantsList.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-modal-variant]");
       if (!btn || !state.modalProduct) return;
@@ -803,11 +856,9 @@
       updateModalVariantState();
       renderProducts();
     });
-
     el.modalShortlistBtn.addEventListener("click", () => {
       if (state.modalProduct) toggleShortlist(state.modalProduct.id);
     });
-
     el.modalCopyBtn.addEventListener("click", async () => {
       if (!state.modalProduct) return;
       const v = getActiveVariant(state.modalProduct);
@@ -826,12 +877,10 @@
     el.drawer.addEventListener("click", (e) => {
       if (e.target === el.drawer) closeDrawer();
     });
-
     el.drawerBody.addEventListener("click", (e) => {
       const rm = e.target.closest("[data-remove-id]");
       if (rm) toggleShortlist(rm.dataset.removeId);
     });
-
     el.drawerClearBtn.addEventListener("click", () => {
       if (state.shortlist.length === 0) return;
       state.shortlist = [];
@@ -841,7 +890,6 @@
       showToast("Quote List cleared");
     });
 
-    // Escape key closes modal/drawer
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         if (el.modal.classList.contains("open")) closeModal();
