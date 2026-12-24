@@ -644,7 +644,8 @@
       el.modalThumbs.innerHTML = gallery
         .map((src, idx) => {
           const isStaged = src.includes("ai_staged_") || src.includes("xl_ai_");
-          const label = isStaged ? "Room View" : idx === 0 ? "Primary" : "Studio View";
+          const isDetail = src.includes("ai_detail_");
+          const label = isStaged ? "Room View" : isDetail ? "Close-Up" : idx === 0 ? "Primary" : "Studio View";
           return `
         <button type="button" class="modal-thumb-btn ${idx === 0 ? "active" : ""}" data-thumb-src="${escapeHtml(src)}" title="${escapeHtml(label)}">
           <img src="${escapeHtml(src)}" alt="${escapeHtml(product.name)} ${escapeHtml(label)}" />
