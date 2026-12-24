@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rahuljava89.github.io/decoon-lights-catalogue/sitemap.xml
