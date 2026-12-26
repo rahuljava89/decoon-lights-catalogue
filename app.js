@@ -42,6 +42,14 @@
     mobileMenuBtn: document.getElementById("mobileMenuBtn"),
     mobileNavDrawer: document.getElementById("mobileNavDrawer"),
     mobileNavCloseBtn: document.getElementById("mobileNavCloseBtn"),
+    collectionsDropdown: document.getElementById("collectionsDropdown"),
+    collectionsDropdownBtn: document.getElementById("collectionsDropdownBtn"),
+    collectionsDropdownMenu: document.getElementById("collectionsDropdownMenu"),
+    collectionsDropdownGrid: document.getElementById("collectionsDropdownGrid"),
+    dropdownAllCount: document.getElementById("dropdownAllCount"),
+    dropdownOverviewLink: document.getElementById("dropdownOverviewLink"),
+    mobileCollectionsToggle: document.getElementById("mobileCollectionsToggle"),
+    mobileCollectionsSubmenu: document.getElementById("mobileCollectionsSubmenu"),
     metricTotal: document.getElementById("metricTotal"),
     metricCategories: document.getElementById("metricCategories"),
     metricNew: document.getElementById("metricNew"),
@@ -57,6 +65,15 @@
     filterBar: document.getElementById("filterBar"),
     categoryPillsRail: document.getElementById("categoryPillsRail"),
     categoryPills: document.getElementById("categoryPills"),
+    filtersPopoverWrap: document.getElementById("filtersPopoverWrap"),
+    filtersPopoverBtn: document.getElementById("filtersPopoverBtn"),
+    filtersActiveBadge: document.getElementById("filtersActiveBadge"),
+    filtersPopover: document.getElementById("filtersPopover"),
+    filtersPopoverCloseBtn: document.getElementById("filtersPopoverCloseBtn"),
+    filtersPopoverResetBtn: document.getElementById("filtersPopoverResetBtn"),
+    filtersPopoverDoneBtn: document.getElementById("filtersPopoverDoneBtn"),
+    priceChipGroup: document.getElementById("priceChipGroup"),
+    finishChipGroup: document.getElementById("finishChipGroup"),
     finishFilter: document.getElementById("finishFilter"),
     priceFilter: document.getElementById("priceFilter"),
     sortSelect: document.getElementById("sortSelect"),
@@ -467,6 +484,7 @@
       populateContactCategoryDropdown();
       renderNewArrivals(newItems);
       renderCollections();
+      renderHeaderCollectionsMenus(newItems.length, roomViewCount);
       renderCategoryPills(newItems.length, roomViewCount);
       renderFooterCategories();
       updateShortlistBadge();
@@ -494,6 +512,7 @@
       "Rose Gold",
       "White",
       "Warm White",
+      "Sand Grey",
       "Brass",
       "Copper",
       "Amber Glass",
@@ -510,6 +529,60 @@
       sorted
         .map(([name, n]) => `<option value="${escapeHtml(name.toLowerCase())}">${escapeHtml(name)} (${n})</option>`)
         .join("");
+
+    if (el.finishChipGroup) {
+      el.finishChipGroup.innerHTML =
+        `<button type="button" class="fp-chip active" data-finish-val="all">All Finishes</button>` +
+        sorted
+          .map(
+            ([name, n]) =>
+              `<button type="button" class="fp-chip" data-finish-val="${escapeHtml(name.toLowerCase())}">${escapeHtml(name)} <span class="pill-count">${n}</span></button>`
+          )
+          .join("");
+    }
+  }
+
+  function renderHeaderCollectionsMenus(newCount = 0, roomViewCount = 0) {
+    if (el.dropdownAllCount) {
+      el.dropdownAllCount.textContent = String(state.products.length);
+    }
+
+    const items = [
+      ...state.categories.map((cat) => ({ name: cat.name, count: cat.count })),
+      ...(newCount > 0 ? [{ name: "New Arrivals", count: newCount }] : []),
+      ...(roomViewCount > 0 ? [{ name: "Room Views", label: "AI Room Views", count: roomViewCount }] : []),
+    ];
+
+    if (el.collectionsDropdownGrid) {
+      el.collectionsDropdownGrid.innerHTML = items
+        .map(
+          (item) => `
+          <button type="button" class="nav-dropdown-item" data-dropdown-cat="${escapeHtml(item.name)}" role="menuitem">
+            <span class="nav-dropdown-item-name">${escapeHtml(item.label || item.name)}</span>
+            <span class="nav-dropdown-item-count">${item.count}</span>
+          </button>
+        `
+        )
+        .join("");
+    }
+
+    if (el.mobileCollectionsSubmenu) {
+      el.mobileCollectionsSubmenu.innerHTML =
+        `<button type="button" class="mobile-cat-item" data-mobile-cat="All">
+          <span>All Collections</span>
+          <span class="mobile-cat-count">${state.products.length}</span>
+        </button>` +
+        state.categories
+          .map(
+            (cat) => `
+          <button type="button" class="mobile-cat-item" data-mobile-cat="${escapeHtml(cat.name)}">
+            <span>${escapeHtml(cat.name)}</span>
+            <span class="mobile-cat-count">${cat.count}</span>
+          </button>
+        `
+          )
+          .join("");
+    }
   }
 
   function populateContactCategoryDropdown() {
@@ -880,6 +953,42 @@
     if (activePill && el.categoryPills) {
       activePill.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
       setTimeout(updateCategoryRailFades, 220);
+    }
+
+    if (el.collectionsDropdownMenu) {
+      el.collectionsDropdownMenu.querySelectorAll("[data-dropdown-cat]").forEach((btn) => {
+        btn.classList.toggle("active", !state.similarToId && btn.dataset.dropdownCat === state.selectedCategory);
+      });
+    }
+    if (el.mobileCollectionsSubmenu) {
+      el.mobileCollectionsSubmenu.querySelectorAll("[data-mobile-cat]").forEach((btn) => {
+        btn.classList.toggle("active", !state.similarToId && btn.dataset.mobileCat === state.selectedCategory);
+      });
+    }
+
+    // Sync Filters popover chips, badge count, and live result count button
+    if (el.priceChipGroup) {
+      el.priceChipGroup.querySelectorAll("[data-price-val]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.priceVal === state.selectedPrice);
+      });
+    }
+    if (el.finishChipGroup) {
+      el.finishChipGroup.querySelectorAll("[data-finish-val]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.finishVal === state.selectedFinish);
+      });
+    }
+    const refineCount =
+      (state.selectedFinish !== "all" ? 1 : 0) + (state.selectedPrice !== "all" ? 1 : 0);
+    if (el.filtersActiveBadge) {
+      el.filtersActiveBadge.textContent = String(refineCount);
+      el.filtersActiveBadge.hidden = refineCount === 0;
+    }
+    if (el.filtersPopoverBtn) {
+      el.filtersPopoverBtn.classList.toggle("has-active", refineCount > 0);
+    }
+    if (el.filtersPopoverDoneBtn) {
+      const n = state.filtered.length;
+      el.filtersPopoverDoneBtn.textContent = `Show ${n.toLocaleString("en-IN")} ${n === 1 ? "Fixture" : "Fixtures"}`;
     }
 
     const hasActiveFilters =
@@ -1569,15 +1678,73 @@
       el.searchInput.focus();
     });
 
-    // Mobile hamburger menu drawer
+    // Desktop Header Collections dropdown
+    let dropdownCloseTimer = null;
+    function setCollectionsDropdownOpen(isOpen) {
+      if (!el.collectionsDropdown) return;
+      clearTimeout(dropdownCloseTimer);
+      el.collectionsDropdown.classList.toggle("open", isOpen);
+      el.collectionsDropdownBtn?.setAttribute("aria-expanded", String(isOpen));
+    }
+
+    if (el.collectionsDropdown) {
+      el.collectionsDropdown.addEventListener("mouseenter", () => {
+        clearTimeout(dropdownCloseTimer);
+        setCollectionsDropdownOpen(true);
+      });
+      el.collectionsDropdown.addEventListener("mouseleave", () => {
+        dropdownCloseTimer = setTimeout(() => setCollectionsDropdownOpen(false), 140);
+      });
+    }
+
+    if (el.collectionsDropdownBtn && el.collectionsDropdown) {
+      el.collectionsDropdownBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const next = !el.collectionsDropdown.classList.contains("open");
+        setCollectionsDropdownOpen(next);
+      });
+    }
+    if (el.collectionsDropdownMenu) {
+      el.collectionsDropdownMenu.addEventListener("click", (e) => {
+        const catBtn = e.target.closest("[data-dropdown-cat]");
+        if (catBtn) {
+          selectCategorySmart(catBtn.dataset.dropdownCat, { scrollToCatalogue: true });
+          setCollectionsDropdownOpen(false);
+          return;
+        }
+        if (e.target.closest("#dropdownOverviewLink")) {
+          setCollectionsDropdownOpen(false);
+        }
+      });
+    }
+
+    // Mobile hamburger menu drawer & Collections accordion
     if (el.mobileMenuBtn) {
       el.mobileMenuBtn.addEventListener("click", openMobileNav);
     }
     if (el.mobileNavCloseBtn) {
       el.mobileNavCloseBtn.addEventListener("click", closeMobileNav);
     }
+    if (el.mobileCollectionsToggle && el.mobileCollectionsSubmenu) {
+      el.mobileCollectionsToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = el.mobileCollectionsSubmenu.classList.toggle("open");
+        el.mobileCollectionsToggle.setAttribute("aria-expanded", String(isOpen));
+      });
+    }
+    if (el.mobileCollectionsSubmenu) {
+      el.mobileCollectionsSubmenu.addEventListener("click", (e) => {
+        const catBtn = e.target.closest("[data-mobile-cat]");
+        if (!catBtn) return;
+        selectCategorySmart(catBtn.dataset.mobileCat, { scrollToCatalogue: true });
+        closeMobileNav();
+      });
+    }
     if (el.mobileNavDrawer) {
       el.mobileNavDrawer.addEventListener("click", (e) => {
+        if (e.target.closest(".mobile-accordion-trigger") || e.target.closest(".mobile-collections-submenu")) {
+          return;
+        }
         if (e.target === el.mobileNavDrawer || e.target.closest(".mobile-nav-link")) {
           closeMobileNav();
         }
@@ -1708,7 +1875,62 @@
       });
     }
 
-    // Dropdown filters
+    // Concise Filters popover & one-tap chip controls
+    function setFiltersPopoverOpen(isOpen) {
+      if (!el.filtersPopover) return;
+      el.filtersPopover.hidden = !isOpen;
+      el.filtersPopoverBtn?.setAttribute("aria-expanded", String(isOpen));
+    }
+
+    if (el.filtersPopoverBtn && el.filtersPopover) {
+      el.filtersPopoverBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setFiltersPopoverOpen(el.filtersPopover.hidden);
+      });
+    }
+    el.filtersPopoverCloseBtn?.addEventListener("click", () => setFiltersPopoverOpen(false));
+    el.filtersPopoverDoneBtn?.addEventListener("click", () => setFiltersPopoverOpen(false));
+    el.filtersPopoverResetBtn?.addEventListener("click", () => {
+      state.selectedFinish = "all";
+      state.selectedPrice = "all";
+      if (el.finishFilter) el.finishFilter.value = "all";
+      if (el.priceFilter) el.priceFilter.value = "all";
+      applyFilters(true, "push");
+    });
+
+    if (el.priceChipGroup) {
+      el.priceChipGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-price-val]");
+        if (!btn) return;
+        state.similarToId = null;
+        state.selectedPrice = btn.dataset.priceVal;
+        if (el.priceFilter) el.priceFilter.value = state.selectedPrice;
+        applyFilters(true, "push");
+      });
+    }
+
+    if (el.finishChipGroup) {
+      el.finishChipGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-finish-val]");
+        if (!btn) return;
+        state.similarToId = null;
+        state.selectedFinish = btn.dataset.finishVal;
+        if (el.finishFilter) el.finishFilter.value = state.selectedFinish;
+        applyFilters(true, "push");
+      });
+    }
+
+    // Close header Collections dropdown or Filters popover when clicking outside
+    document.addEventListener("click", (e) => {
+      if (el.collectionsDropdown?.classList.contains("open") && !e.target.closest("#collectionsDropdown")) {
+        setCollectionsDropdownOpen(false);
+      }
+      if (el.filtersPopover && !el.filtersPopover.hidden && !e.target.closest("#filtersPopoverWrap")) {
+        setFiltersPopoverOpen(false);
+      }
+    });
+
+    // Dropdown filters (synced selects + Sort)
     el.finishFilter.addEventListener("change", () => {
       state.similarToId = null;
       state.selectedFinish = el.finishFilter.value;
@@ -1928,6 +2150,10 @@
           closeDrawer();
         } else if (el.mobileNavDrawer && el.mobileNavDrawer.classList.contains("open")) {
           closeMobileNav();
+        } else if (el.filtersPopover && !el.filtersPopover.hidden) {
+          setFiltersPopoverOpen(false);
+        } else if (el.collectionsDropdown?.classList.contains("open")) {
+          setCollectionsDropdownOpen(false);
         }
         return;
       }

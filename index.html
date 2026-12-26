@@ -211,7 +211,35 @@
 
       <nav class="header-nav" aria-label="Primary sections">
         <a href="#new-arrivals" class="nav-link">New Arrivals</a>
-        <a href="#collections" class="nav-link">Collections</a>
+        <div class="nav-dropdown" id="collectionsDropdown">
+          <button
+            type="button"
+            class="nav-link nav-dropdown-trigger"
+            id="collectionsDropdownBtn"
+            aria-expanded="false"
+            aria-haspopup="true"
+            aria-controls="collectionsDropdownMenu"
+          >
+            <span>Collections</span>
+            <svg class="nav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <div class="nav-dropdown-menu" id="collectionsDropdownMenu" role="menu" aria-label="Lighting collections">
+            <div class="nav-dropdown-header">
+              <span class="nav-dropdown-kicker">All Lighting Collections</span>
+              <button type="button" class="nav-dropdown-all-btn" data-dropdown-cat="All" role="menuitem">
+                View All <span id="dropdownAllCount">900</span>
+              </button>
+            </div>
+            <div class="nav-dropdown-grid" id="collectionsDropdownGrid"></div>
+            <div class="nav-dropdown-footer">
+              <a href="#collections" class="nav-dropdown-overview-link" id="dropdownOverviewLink">
+                Browse Visual Collections Gallery &rarr;
+              </a>
+            </div>
+          </div>
+        </div>
         <a href="#catalogue" class="nav-link">Catalogue</a>
         <a href="#about-us" class="nav-link">About Us</a>
         <a href="#contact-us" class="nav-link">Contact Us</a>
@@ -263,7 +291,21 @@
       </div>
       <nav class="mobile-nav-links" aria-label="Mobile navigation links">
         <a href="#new-arrivals" class="mobile-nav-link">New Arrivals</a>
-        <a href="#collections" class="mobile-nav-link">Collections</a>
+        <div class="mobile-nav-accordion" id="mobileCollectionsAccordion">
+          <button
+            type="button"
+            class="mobile-nav-link mobile-accordion-trigger"
+            id="mobileCollectionsToggle"
+            aria-expanded="true"
+            aria-controls="mobileCollectionsSubmenu"
+          >
+            <span>Collections</span>
+            <svg class="nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <div class="mobile-collections-submenu open" id="mobileCollectionsSubmenu"></div>
+        </div>
         <a href="#catalogue" class="mobile-nav-link">Catalogue</a>
         <a href="#about-us" class="mobile-nav-link">About Us</a>
         <a href="#contact-us" class="mobile-nav-link">Contact Us</a>
@@ -377,20 +419,74 @@
 
       <div class="filter-bar" id="filterBar">
         <div class="container">
-          <div class="filter-top-row">
+          <div class="filter-single-row">
             <div class="category-pills-rail" id="categoryPillsRail">
               <div class="category-pills" id="categoryPills" role="tablist" aria-label="Filter by lighting category"></div>
             </div>
 
-            <div class="filter-bottom-row">
-              <div class="filter-controls">
-                <div class="select-wrap">
-                  <select id="finishFilter" class="filter-select" aria-label="Filter by finish">
+            <div class="filter-compact-actions">
+              <div class="filters-popover-wrap" id="filtersPopoverWrap">
+                <button
+                  type="button"
+                  class="filters-trigger-btn"
+                  id="filtersPopoverBtn"
+                  aria-expanded="false"
+                  aria-haspopup="true"
+                  aria-controls="filtersPopover"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="4" y1="6" x2="20" y2="6" />
+                    <line x1="7" y1="12" x2="17" y2="12" />
+                    <line x1="10" y1="18" x2="14" y2="18" />
+                  </svg>
+                  <span>Filters</span>
+                  <span class="filters-active-badge" id="filtersActiveBadge" hidden>0</span>
+                </button>
+
+                <div class="filters-popover" id="filtersPopover" role="dialog" aria-label="Filter lighting catalogue" hidden>
+                  <div class="filters-popover-head">
+                    <span class="filters-popover-title">Refine Fixtures</span>
+                    <button type="button" class="filters-popover-close" id="filtersPopoverCloseBtn" aria-label="Close filters">&times;</button>
+                  </div>
+
+                  <div class="filters-popover-body">
+                    <div class="filter-group">
+                      <span class="filter-group-label">Price Range</span>
+                      <div class="filter-chip-grid" id="priceChipGroup" role="group" aria-label="Price range filter">
+                        <button type="button" class="fp-chip active" data-price-val="all">All Prices</button>
+                        <button type="button" class="fp-chip" data-price-val="0-2500">Under &#8377;2,500</button>
+                        <button type="button" class="fp-chip" data-price-val="2500-6000">&#8377;2.5k &ndash; &#8377;6k</button>
+                        <button type="button" class="fp-chip" data-price-val="6000-15000">&#8377;6k &ndash; &#8377;15k</button>
+                        <button type="button" class="fp-chip" data-price-val="15000-40000">&#8377;15k &ndash; &#8377;40k</button>
+                        <button type="button" class="fp-chip" data-price-val="40000-9999999">Above &#8377;40k</button>
+                        <button type="button" class="fp-chip" data-price-val="request">On Request</button>
+                      </div>
+                    </div>
+
+                    <div class="filter-group">
+                      <span class="filter-group-label">Finish / Colour</span>
+                      <div class="filter-chip-grid" id="finishChipGroup" role="group" aria-label="Finish filter"></div>
+                    </div>
+
+                    <div class="filter-group filter-group-density">
+                      <span class="filter-group-label">Grid Density</span>
+                      <div class="density-toggle" role="group" aria-label="Grid layout density">
+                        <button type="button" class="density-btn active" data-density="4" id="density4Btn">4 Columns</button>
+                        <button type="button" class="density-btn" data-density="3" id="density3Btn">3 Columns</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="filters-popover-foot">
+                    <button type="button" class="filters-reset-link" id="filtersPopoverResetBtn">Reset all</button>
+                    <button type="button" class="filters-apply-btn" id="filtersPopoverDoneBtn">Show Fixtures</button>
+                  </div>
+
+                  <!-- Hidden synced selects for URL & accessibility parity -->
+                  <select id="finishFilter" class="sr-only" aria-hidden="true" tabindex="-1">
                     <option value="all">All Finishes</option>
                   </select>
-                </div>
-                <div class="select-wrap">
-                  <select id="priceFilter" class="filter-select" aria-label="Filter by price range">
+                  <select id="priceFilter" class="sr-only" aria-hidden="true" tabindex="-1">
                     <option value="all">All Prices</option>
                     <option value="0-2500">Under &#8377;2,500</option>
                     <option value="2500-6000">&#8377;2,500 &ndash; &#8377;6,000</option>
@@ -400,20 +496,16 @@
                     <option value="request">Price on Request</option>
                   </select>
                 </div>
-                <div class="select-wrap">
-                  <select id="sortSelect" class="filter-select" aria-label="Sort products">
-                    <option value="featured">Sort: Catalogue Order</option>
-                    <option value="new-first">New Arrivals First</option>
-                    <option value="price-asc">Price: Low to High</option>
-                    <option value="price-desc">Price: High to Low</option>
-                    <option value="model-asc">Model No.: A &ndash; Z</option>
-                  </select>
-                </div>
               </div>
 
-              <div class="density-toggle" role="group" aria-label="Grid layout density">
-                <button type="button" class="density-btn active" data-density="4" id="density4Btn">4 Columns</button>
-                <button type="button" class="density-btn" data-density="3" id="density3Btn">3 Columns</button>
+              <div class="select-wrap sort-select-wrap">
+                <select id="sortSelect" class="filter-select sort-select" aria-label="Sort products">
+                  <option value="featured">Sort: Featured</option>
+                  <option value="new-first">Sort: Newest</option>
+                  <option value="price-asc">Price: Low &ndash; High</option>
+                  <option value="price-desc">Price: High &ndash; Low</option>
+                  <option value="model-asc">Model: A &ndash; Z</option>
+                </select>
               </div>
             </div>
           </div>
