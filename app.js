@@ -1945,6 +1945,34 @@
           navigateModal(1);
         }
       }
+
+      // Block casual Ctrl+S / Cmd+S page save shortcut
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        showToast("Catalogue images are © DECOON Lights — use Share Link or WhatsApp to enquire.");
+      }
+    });
+
+    // Image anti-save / anti-copy deterrents (desktop right-click, drag-save & mobile long-press)
+    let lastProtectToastAt = 0;
+    const PROTECTED_MEDIA_SELECTOR =
+      "img, .product-media, .arrival-media, .collection-card, .modal-stage, .lightbox-stage, .modal-thumb-btn, .modal-similar-card, .drawer-thumb, .hero-media, .about-media-frame, .similar-banner-left";
+
+    document.addEventListener("contextmenu", (e) => {
+      if (e.target.closest(PROTECTED_MEDIA_SELECTOR)) {
+        e.preventDefault();
+        const now = Date.now();
+        if (now - lastProtectToastAt > 5000) {
+          lastProtectToastAt = now;
+          showToast("Images are © DECOON Lights — use Share Link or WhatsApp to enquire.");
+        }
+      }
+    });
+
+    document.addEventListener("dragstart", (e) => {
+      if (e.target.closest(PROTECTED_MEDIA_SELECTOR)) {
+        e.preventDefault();
+      }
     });
   }
 

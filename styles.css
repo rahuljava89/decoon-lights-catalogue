@@ -3617,3 +3617,44 @@ a {
   }
 }
 
+/* ============================================================================
+   Image Copy & Save Protection (Desktop & Mobile)
+   ============================================================================ */
+img {
+  -webkit-user-drag: none;
+  user-drag: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.product-media,
+.arrival-media,
+.collection-card,
+.modal-stage,
+.lightbox-stage,
+.modal-thumb-btn,
+.modal-similar-card,
+.hero-media,
+.about-media-frame {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Prevent browser right-click / mobile long-press "Save Image" sheets by shielding raw <img> targets while keeping parent click/zoom handlers active */
+.product-media img,
+.arrival-media img,
+.collection-card img,
+.modal-stage img,
+.lightbox-stage img,
+.modal-thumb-btn img,
+.modal-similar-card img,
+.drawer-thumb,
+.hero-media img,
+.about-media-frame img,
+.similar-banner-left img {
+  pointer-events: none;
+}
+
+
