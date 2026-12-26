@@ -1976,5 +1976,170 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", init);
+  /* ------------------------------------------------------------------------
+     AI Space Advisor (ChatGPT / Claude / Gemini Prompt Launcher)
+     ------------------------------------------------------------------------ */
+  function initAiAdvisor() {
+    const fabBtn = document.getElementById("aiAdvisorFabBtn");
+    const modal = document.getElementById("aiAdvisorModal");
+    const closeBtn = document.getElementById("aiAdvisorCloseBtn");
+    const roomChips = Array.from(document.querySelectorAll("#aiRoomChips .ai-chip"));
+    const notesInput = document.getElementById("aiSpaceNotes");
+    const platformTabs = Array.from(document.querySelectorAll("#aiPlatformTabs .ai-tab"));
+    const promptPreview = document.getElementById("aiPromptPreview");
+    const copyBtn = document.getElementById("aiCopyPromptBtn");
+    const openPrimaryBtn = document.getElementById("aiOpenPrimaryBtn");
+
+    if (!fabBtn || !modal || !promptPreview || !openPrimaryBtn) return;
+
+    const SKILL_URL = "https://rahuljava89.github.io/decoon-lights-catalogue/skills/decoon-lights-advisor/SKILL.md";
+    const CATALOG_URL = "https://rahuljava89.github.io/decoon-lights-catalogue/data/gemini_catalog_index.md";
+    const PLATFORMS = {
+      chatgpt: { label: "ChatGPT", url: "https://chatgpt.com/", prefillParam: "q" },
+      claude: { label: "Claude", url: "https://claude.ai/new", prefillParam: "q" },
+      gemini: { label: "Gemini", url: "https://gemini.google.com/app", prefillParam: null },
+    };
+
+    let selectedPlatform = "chatgpt";
+    const selectedRooms = new Set();
+
+    function buildPrompt() {
+      const platform = PLATFORMS[selectedPlatform];
+      const rooms = Array.from(selectedRooms);
+      const notes = (notesInput?.value || "").trim();
+
+      const totalCount = state.products.length || 900;
+      const lines = [
+        "Act as the DECOON Lights Space Advisor using this official skill and catalogue:",
+        `- Skill instructions: ${SKILL_URL}`,
+        `- Live product catalogue (${totalCount} items): ${CATALOG_URL}`,
+        "",
+        "If you cannot open links, tell me so I can attach the downloaded `decoon-lights-catalogue-index.md` file. I will also upload a photo of my space.",
+        "",
+      ];
+
+      if (rooms.length > 0 || notes) {
+        lines.push("My space details:");
+        if (rooms.length > 0) lines.push(`- Room / Area: ${rooms.join(", ")}`);
+        if (notes) lines.push(`- Notes / Budget / Style: ${notes}`);
+        lines.push("");
+      }
+
+      lines.push(
+        "Please analyze my space photo and description, then recommend 4 to 6 real matching DECOON Lights fixtures strictly from the catalogue index.",
+        "For each item include: exact Model & Name, Category & Finish, INR Price (or Price on Request), 1-line reason it fits, and the EXACT clickable `https://rahuljava89.github.io/decoon-lights-catalogue/?product=...` link copied verbatim from the catalogue.",
+        "Do NOT invent product IDs, prices, or URLs. Also suggest 1–2 category browse links and end with WhatsApp enquiry: https://wa.me/919814441802 (+91 98144 41802)."
+      );
+
+      if (selectedPlatform === "gemini") {
+        lines.push("", "(If you have my `decoon-lights-advisor` Skill enabled, follow it strictly.)");
+      }
+
+      return lines.join("\n");
+    }
+
+    function updateUi() {
+      const prompt = buildPrompt();
+      const platform = PLATFORMS[selectedPlatform];
+      promptPreview.value = prompt;
+      openPrimaryBtn.textContent = `Copy Prompt & Open ${platform.label} →`;
+
+      if (platform.prefillParam) {
+        const encoded = encodeURIComponent(prompt);
+        // Keep query URL within safe browser limits; clipboard always holds the full prompt
+        openPrimaryBtn.href =
+          encoded.length <= 2400 ? `${platform.url}?${platform.prefillParam}=${encoded}` : platform.url;
+      } else {
+        openPrimaryBtn.href = platform.url;
+      }
+    }
+
+    async function copyPrompt(silent = false) {
+      const text = promptPreview.value;
+      try {
+        await navigator.clipboard.writeText(text);
+        if (!silent) showToast("Prompt copied! Paste it with your space photo.");
+        return true;
+      } catch {
+        promptPreview.focus();
+        promptPreview.select();
+        try {
+          document.execCommand("copy");
+          if (!silent) showToast("Prompt copied! Paste it with your space photo.");
+          return true;
+        } catch {
+          if (!silent) showToast("Select and copy the prompt above.");
+          return false;
+        }
+      }
+    }
+
+    function openAdvisorModal() {
+      updateUi();
+      modal.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeAdvisorModal() {
+      modal.classList.remove("open");
+      if (!isAnyOverlayOpen()) {
+        document.body.style.overflow = "";
+      }
+    }
+
+    fabBtn.addEventListener("click", openAdvisorModal);
+    closeBtn?.addEventListener("click", closeAdvisorModal);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeAdvisorModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modal.classList.contains("open")) {
+        closeAdvisorModal();
+      }
+    });
+
+    roomChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const room = chip.dataset.room || "";
+        if (selectedRooms.has(room)) {
+          selectedRooms.delete(room);
+          chip.classList.remove("active");
+        } else {
+          selectedRooms.add(room);
+          chip.classList.add("active");
+        }
+        updateUi();
+      });
+    });
+
+    notesInput?.addEventListener("input", updateUi);
+
+    platformTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const ai = tab.dataset.ai;
+        if (!ai || !PLATFORMS[ai]) return;
+        selectedPlatform = ai;
+        platformTabs.forEach((t) => {
+          const isActive = t === tab;
+          t.classList.toggle("active", isActive);
+          t.setAttribute("aria-selected", String(isActive));
+        });
+        updateUi();
+      });
+    });
+
+    copyBtn?.addEventListener("click", () => copyPrompt(false));
+    openPrimaryBtn.addEventListener("click", () => {
+      copyPrompt(true);
+      showToast(`Prompt copied! Upload your space photo in ${PLATFORMS[selectedPlatform].label}.`);
+    });
+
+    updateUi();
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    init();
+    initAiAdvisor();
+  });
 })();

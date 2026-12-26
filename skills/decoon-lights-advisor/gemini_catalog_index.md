@@ -8,7 +8,7 @@ Use ONLY products, model codes, prices, and exact URLs listed in this document. 
 - **Main Website:** https://decoonlights.com/
 - **Phone / WhatsApp:** +91 98144 41802 (https://wa.me/919814441802)
 - **Email:** info@decoonlights.com
-- **Totals:** 845 products across 10 categories (27 new arrivals, 31 price on request)
+- **Totals:** 900 products across 11 categories (0 new arrivals, 0 price on request)
 
 ## Category Browse Links
 - [Chandeliers](https://rahuljava89.github.io/decoon-lights-catalogue/?category=Chandeliers) — 138 items (₹1,400–₹2,04,000)
@@ -18,6 +18,7 @@ Use ONLY products, model codes, prices, and exact URLs listed in this document. 
 - [Wall Lights](https://rahuljava89.github.io/decoon-lights-catalogue/?category=Wall+Lights) — 302 items (₹400–₹10,400)
 - [Decorative Fans](https://rahuljava89.github.io/decoon-lights-catalogue/?category=Decorative+Fans) — 48 items (₹14,000–₹34,000)
 - [Table Lamps](https://rahuljava89.github.io/decoon-lights-catalogue/?category=Table+Lamps) — 31 items (₹2,800–₹18,000)
+- [Elevation Lights](https://rahuljava89.github.io/decoon-lights-catalogue/?category=Elevation+Lights) — 55 items (₹200–₹1,950)
 - [Gate Lights](https://rahuljava89.github.io/decoon-lights-catalogue/?category=Gate+Lights) — 31 items (₹1,150–₹9,000)
 - [Bollards](https://rahuljava89.github.io/decoon-lights-catalogue/?category=Bollards) — 11 items (₹2,900–₹5,900)
 - [Outdoor & Step Lights](https://rahuljava89.github.io/decoon-lights-catalogue/?category=Outdoor+%26+Step+Lights) — 5 items (Price on Request)
@@ -865,6 +866,67 @@ Browse all: https://rahuljava89.github.io/decoon-lights-catalogue/?category=Tabl
 | `tlp-029` | **YD270** — YD270 Designer Table Lamp | ₹10,999 | — | Designer Table & Bedside Lamps | Decorative Table Lamp | — | Room View | https://rahuljava89.github.io/decoon-lights-catalogue/?product=tlp-029 |
 | `tlp-030` | **LD031** — LD031 Designer Table Lamp | ₹8,000 | — | Designer Table & Bedside Lamps | Decorative Table Lamp | — | Room View | https://rahuljava89.github.io/decoon-lights-catalogue/?product=tlp-030 |
 | `tlp-031` | **ML041** — ML041 Designer Table Lamp | ₹15,800 | — | Designer Table & Bedside Lamps | Decorative Table Lamp | — | Room View | https://rahuljava89.github.io/decoon-lights-catalogue/?product=tlp-031 |
+
+### Elevation Lights (55 items)
+Browse all: https://rahuljava89.github.io/decoon-lights-catalogue/?category=Elevation+Lights
+
+| ID | Model & Name | Price | Finish | Collection | Specs | Variants | Tags | Link |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `elv-001` | **MY210/2W** — MY210/2W LED Elevation Light | ₹250 | Black | New Elevation Lights | 2W LED · 3000K Warm White · Outdoor Elevation | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-001 |
+| `elv-002` | **MY210 SLEEK** — MY210 Sleek LED Elevation Light | ₹350 | Black | New Elevation Lights | Sleek Series · 3000K Warm White · Architectural Wall | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-002 |
+| `elv-003` | **MY210/4W** — MY210/4W LED Elevation Light | ₹350 | Black | New Elevation Lights | 4W LED · 3000K Warm White · Outdoor Elevation | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-003 |
+| `elv-004` | **MY210/4W RGB** — MY210/4W RGB Elevation Light | ₹400 | Black | New Elevation Lights | 4W LED · RGB Multi-Color · Outdoor Elevation | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-004 |
+| `elv-005` | **MY1K/3W (601)** — MY1K/3W Architectural Elevation Light | ₹200 | Black | New Elevation Lights | 3W LED · 3000K Warm White · Model 601 | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-005 |
+| `elv-006` | **MY2K/3+3W (602)** — MY2K/3+3W Up-Down Elevation Light | ₹250 | Black | New Elevation Lights | 3+3W Dual Beam · 3000K Warm White · Model 602 | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-006 |
+| `elv-007` | **MY732/2×1W+2W** — MY732 Multi-Beam Elevation Light | ₹350 | Black | New Elevation Lights | 2×1W + 2W LED · 3000K Warm White · Facade Accent | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-007 |
+| `elv-008` | **MY707 2WAY** — MY707 2-Way RGB Elevation Light | ₹400 | Black | New Elevation Lights | 2-Way Beam · RGB Color · Outdoor Facade | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-008 |
+| `elv-009` | **MY715/2W** — MY715/2W Slim Elevation Light | ₹300 | Black | New Elevation Lights | 2W LED · Warm White · Architectural Facade | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-009 |
+| `elv-010` | **MY8009/2W** — MY8009/2W LED Elevation Light | ₹250 | Black | New Elevation Lights | 2W LED · 3000K Warm White · Exterior Wall | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-010 |
+| `elv-011` | **MY8008/4W** — MY8008/4W LED Elevation Light | ₹350 | Black | New Elevation Lights | 4W LED · 3000K Warm White · Exterior Wall | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-011 |
+| `elv-012` | **MY729/12W** — MY729/12W High-Output Elevation Light | ₹595 | Black | New Elevation Lights | 12W LED · 3000K Warm White · Facade Washer | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-012 |
+| `elv-013` | **MY241/12W** — MY241/12W Architectural Elevation Light | ₹595 | Black | New Elevation Lights | 12W LED · 3000K Warm White · Outdoor Facade | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-013 |
+| `elv-014` | **MY711/1+1W** — MY711/1+1W Up-Down Elevation Light | ₹300 | Black | New Elevation Lights | 1+1W Dual Beam · 3000K Warm White · Compact Wall | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-014 |
+| `elv-015` | **MY761/1+1W** — MY761/1+1W Up-Down Elevation Light | ₹250 | Black | New Elevation Lights | 1+1W Dual Beam · 3000K Warm White · Compact Wall | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-015 |
+| `elv-016` | **MY12B/1+1W (854)** — MY12B/1+1W Dual-Beam Elevation Light | ₹250 | Black | New Elevation Lights | 1+1W Dual Beam · 3000K Warm White · Model 854 | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-016 |
+| `elv-017` | **MY12B/2+2W (855)** — MY12B/2+2W Dual-Beam Elevation Light | ₹300 | Black | New Elevation Lights | 2+2W Dual Beam · 3000K Warm White · Model 855 | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-017 |
+| `elv-018` | **MY209/4+3W** — MY209/4+3W Architectural Elevation Light | ₹450 | Black | New Elevation Lights | 4+3W Asymmetric Beam · 3000K Warm White | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-018 |
+| `elv-019` | **MY3022/2+2W** — MY3022/2+2W Dual-Beam Elevation Light | ₹395–₹450 | Black | New Elevation Lights | 2+2W Up-Down LED · Available in Warm White & RGB | Warm White: ₹395; RGB: ₹450 | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-019 |
+| `elv-020` | **MY208/1W** — MY208/1W Accent Elevation Light | ₹250 | Black | New Elevation Lights | 1W LED · Warm White · Architectural Accent | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-020 |
+| `elv-021` | **MY771/2W** — MY771/2W Architectural Elevation Light | ₹495 | Black | New Elevation Lights | 2W LED · Warm White · Exterior Facade | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-021 |
+| `elv-022` | **MY716/4W** — MY716/4W Architectural Elevation Light | ₹395 | Black | New Elevation Lights | 4W LED · Warm White · Exterior Facade | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-022 |
+| `elv-023` | **MY2032/2+1W** — MY2032/2+1W Multi-Beam Elevation Light | ₹350 | Black | New Elevation Lights | 2+1W LED · Warm White · Facade Accent | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-023 |
+| `elv-024` | **MY2032/4+1W** — MY2032/4+1W Multi-Beam Elevation Light | ₹475 | Black | New Elevation Lights | 4+1W LED · Warm White · Facade Accent | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-024 |
+| `elv-025` | **5110** — 5110 Sand Grey Elevation Wall Light | ₹750 | Sand Grey | New Elevation Lights | Sand Grey Finish · Warm White LED · Architectural Facade | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-025 |
+| `elv-026` | **7110** — 7110 Sand Grey Elevation Wall Light | ₹750 | Sand Grey | New Elevation Lights | Sand Grey Finish · Warm White LED · Architectural Facade | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-026 |
+| `elv-027` | **MY712/6+4W** — MY712/6+4W Sand Grey Elevation Light | ₹475 | Sand Grey | New Elevation Lights | 6+4W Dual Output · Sand Grey · Warm White LED | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-027 |
+| `elv-028` | **MOON LIGHT** — Moon Light Architectural Elevation Fixture | ₹750–₹1,150 | Black | New Elevation Lights | 6W / 12W LED · 3000K Warm White · Halo Glow | 6W: ₹750; 12W: ₹1,150 | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-028 |
+| `elv-029` | **932** — 932 Black & Gold Elevation Light | ₹795 | Black & Gold | New Elevation Lights | Black & Gold Finish · Architectural Outdoor Wall | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-029 |
+| `elv-030` | **711/4WAY** — 711/4-Way Black & Gold Elevation Light | ₹695 | Black & Gold | New Elevation Lights | 4-Way Beam · Black & Gold · Decorative Facade | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-030 |
+| `elv-031` | **711/5WAY** — 711/5-Way Black & Gold Elevation Light | ₹795 | Black & Gold | New Elevation Lights | 5-Way Beam · Black & Gold · Decorative Facade | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-031 |
+| `elv-032` | **711/6WAY** — 711/6-Way Black & Gold Elevation Light | ₹895 | Black & Gold | New Elevation Lights | 6-Way Beam · Black & Gold · Decorative Facade | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-032 |
+| `elv-033` | **725** — 725 Black & Gold Elevation Light | ₹545 | Black & Gold | New Elevation Lights | Black & Gold Finish · Outdoor Architectural Wall | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-033 |
+| `elv-034` | **6060** — 6060 Black & Gold Elevation Light | ₹550 | Black & Gold | New Elevation Lights | Black & Gold Finish · Outdoor Architectural Wall | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-034 |
+| `elv-035` | **MY7013/2+2W** — MY7013/2+2W Up-Down Elevation Light | ₹375 | Black | New Elevation Lights | 2+2W Dual Beam · 3000K Warm White | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-035 |
+| `elv-036` | **MY0712/2+2W C** — MY0712/2+2W C Elevation Light | ₹375 | Black | New Elevation Lights | 2+2W Dual Beam · 3000K Warm White · Compact Series | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-036 |
+| `elv-037` | **MY0769/2W** — MY0769/2W Black & Gold Elevation Light | ₹250 | Black & Gold | New Elevation Lights | 2W LED · Black & Gold · Outdoor Wall | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-037 |
+| `elv-038` | **MY782/12W** — MY782/12W Multi-Color Elevation Light | ₹950 | Black | New Elevation Lights | 12W LED · Multi-Color Output · Architectural Wall | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-038 |
+| `elv-039` | **BUNKER** — Bunker Outdoor Bulkhead Elevation Light | ₹200 | White | New Elevation Lights | White Body · Weatherproof Bulkhead / Elevation | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-039 |
+| `elv-040` | **865** — 865 Architectural LED Elevation Light | ₹550 | Black | New Elevation Lights | 3000K Warm White · Matte Black · Facade Accent | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-040 |
+| `elv-041` | **5WAY** — 5-Way Architectural Elevation Light | ₹695 | Black | New Elevation Lights | 5-Way Radial Beam · Warm White or Multi-Color | Warm White: ₹695; Multi-Color: ₹695 | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-041 |
+| `elv-042` | **6WAY** — 6-Way Architectural Elevation Light | ₹795 | Black | New Elevation Lights | 6-Way Radial Beam · Warm White or Multi-Color | Warm White: ₹795; Multi-Color: ₹795 | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-042 |
+| `elv-043` | **611** — 611 Architectural LED Elevation Light | ₹475 | Black | New Elevation Lights | 3000K Warm White · Matte Black · Facade Wall | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-043 |
+| `elv-044` | **469** — 469 Architectural LED Elevation Light | ₹850 | Black | New Elevation Lights | 3000K Warm White · Matte Black · Facade Wall | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-044 |
+| `elv-045` | **770** — 770 Black & Gold Elevation Light | ₹395 | Black & Gold | New Elevation Lights | Black & Gold Finish · Outdoor Facade Accent | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-045 |
+| `elv-046` | **719** — 719 Architectural LED Elevation Light | ₹845 | Black | New Elevation Lights | 3000K Warm White · Matte Black · Facade Wall | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-046 |
+| `elv-047` | **718** — 718 Architectural LED Elevation Light | ₹790 | Black | New Elevation Lights | 3000K Warm White · Matte Black · Facade Wall | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-047 |
+| `elv-048` | **CURVE LIGHT 12W** — Curve Light 12W Architectural Elevation Fixture | ₹690 | White | New Elevation Lights | 12W LED · Curved White Body · Outdoor Facade | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-048 |
+| `elv-049` | **612** — 612 Architectural LED Elevation Light | ₹575 | Black | New Elevation Lights | 3000K Warm White · Matte Black · Facade Wall | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-049 |
+| `elv-050` | **STEP MARKER** — LED Step Marker Elevation & Stair Light | ₹250–₹350 | Black | New Elevation Lights | Available in Motion Sensor, 3×3 & 5×3 Sizes · Matte Black | 3×3: ₹250; 5×3: ₹350; Sensor: ₹350 | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-050 |
+| `elv-051` | **DMS** — DMS Architectural Flood & Elevation Light | ₹450–₹850 | Black | New Elevation Lights | Available in 10W & 30W · Matte Black Outdoor Body | 10W: ₹450; 30W: ₹850 | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-051 |
+| `elv-052` | **GROUND BURIAL** — LED In-Ground Burial Uplighter | ₹450–₹950 | Black & Chrome | New Elevation Lights | Available in 3W, 6W & 12W · Weatherproof In-Ground Uplight | 3W: ₹450; 6W: ₹650; 12W: ₹950 | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-052 |
+| `elv-053` | **MYS808** — MYS808 Pillar Wall Washer | ₹950 | Black | New Elevation Lights | Architectural Pillar Wall Washer · Exterior Facade Grazing | — | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-053 |
+| `elv-054` | **MYD810** — MYD810 Garden Spike & Elevation Spot | ₹450–₹950 | Black | New Elevation Lights | Available in 3W, 6W & 12W · Landscape & Facade Spotlight | 3W: ₹450; 6W: ₹650; 12W: ₹950 | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-054 |
+| `elv-055` | **WALL WASHER 12W** — Linear LED Wall Washer 12W | ₹1,650–₹1,950 | Black | New Elevation Lights | Available in Half Metre & 1 Metre · Linear Architectural Grazing | Half Metre: ₹1,650; 1 Metre: ₹1,950 | — | https://rahuljava89.github.io/decoon-lights-catalogue/?product=elv-055 |
 
 ### Gate Lights (31 items)
 Browse all: https://rahuljava89.github.io/decoon-lights-catalogue/?category=Gate+Lights
