@@ -72,6 +72,7 @@
     filtersPopoverCloseBtn: document.getElementById("filtersPopoverCloseBtn"),
     filtersPopoverResetBtn: document.getElementById("filtersPopoverResetBtn"),
     filtersPopoverDoneBtn: document.getElementById("filtersPopoverDoneBtn"),
+    categoryChipGroup: document.getElementById("categoryChipGroup"),
     priceChipGroup: document.getElementById("priceChipGroup"),
     finishChipGroup: document.getElementById("finishChipGroup"),
     finishFilter: document.getElementById("finishFilter"),
@@ -583,6 +584,17 @@
           )
           .join("");
     }
+
+    if (el.categoryChipGroup) {
+      el.categoryChipGroup.innerHTML =
+        `<button type="button" class="fp-chip active" data-cat-val="All">All <span class="pill-count">${state.products.length}</span></button>` +
+        items
+          .map(
+            (item) =>
+              `<button type="button" class="fp-chip" data-cat-val="${escapeHtml(item.name)}">${escapeHtml(item.label || item.name)} <span class="pill-count">${item.count}</span></button>`
+          )
+          .join("");
+    }
   }
 
   function populateContactCategoryDropdown() {
@@ -967,6 +979,11 @@
     }
 
     // Sync Filters popover chips, badge count, and live result count button
+    if (el.categoryChipGroup) {
+      el.categoryChipGroup.querySelectorAll("[data-cat-val]").forEach((btn) => {
+        btn.classList.toggle("active", !state.similarToId && btn.dataset.catVal === state.selectedCategory);
+      });
+    }
     if (el.priceChipGroup) {
       el.priceChipGroup.querySelectorAll("[data-price-val]").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.priceVal === state.selectedPrice);
@@ -978,7 +995,9 @@
       });
     }
     const refineCount =
-      (state.selectedFinish !== "all" ? 1 : 0) + (state.selectedPrice !== "all" ? 1 : 0);
+      (state.selectedCategory !== "All" ? 1 : 0) +
+      (state.selectedFinish !== "all" ? 1 : 0) +
+      (state.selectedPrice !== "all" ? 1 : 0);
     if (el.filtersActiveBadge) {
       el.filtersActiveBadge.textContent = String(refineCount);
       el.filtersActiveBadge.hidden = refineCount === 0;
@@ -1891,12 +1910,21 @@
     el.filtersPopoverCloseBtn?.addEventListener("click", () => setFiltersPopoverOpen(false));
     el.filtersPopoverDoneBtn?.addEventListener("click", () => setFiltersPopoverOpen(false));
     el.filtersPopoverResetBtn?.addEventListener("click", () => {
+      state.selectedCategory = "All";
       state.selectedFinish = "all";
       state.selectedPrice = "all";
       if (el.finishFilter) el.finishFilter.value = "all";
       if (el.priceFilter) el.priceFilter.value = "all";
       applyFilters(true, "push");
     });
+
+    if (el.categoryChipGroup) {
+      el.categoryChipGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-cat-val]");
+        if (!btn) return;
+        selectCategorySmart(btn.dataset.catVal, { scrollToCatalogue: false });
+      });
+    }
 
     if (el.priceChipGroup) {
       el.priceChipGroup.addEventListener("click", (e) => {

@@ -3987,7 +3987,7 @@ img {
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
-  width: min(440px, calc(100vw - 24px));
+  width: min(500px, calc(100vw - 24px));
   background: rgba(21, 18, 14, 0.98);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
