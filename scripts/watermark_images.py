@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Apply a subtle, luxury luminance-adaptive DECOON LIGHTS watermark to catalogue images.
+Apply a rich, high-visibility luxury gold DECOON LIGHTS™ trademark watermark to catalogue images.
 
-Idempotent: embeds an EXIF Software tag ("DECOON_WM_V1") inside each watermarked
+Idempotent: embeds an EXIF Software tag ("DECOON_WM_V2") inside each watermarked
 WebP image so re-running the script safely skips already-watermarked images.
 """
 
@@ -13,13 +13,18 @@ import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageStat
 
-WATERMARK_TAG = "DECOON_WM_V1"
+WATERMARK_TAG = "DECOON_WM_V2"
 EXIF_SOFTWARE_TAG = 0x0131
 
 SERIF_FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
     "/usr/share/fonts/truetype/freefont/FreeSerifBold.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+]
+
+SANS_BOLD_FONT_CANDIDATES = [
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
 ]
 
 SANS_FONT_CANDIDATES = [
@@ -36,6 +41,7 @@ def find_font(candidates):
 
 
 SERIF_FONT_PATH = find_font(SERIF_FONT_CANDIDATES)
+SANS_BOLD_FONT_PATH = find_font(SANS_BOLD_FONT_CANDIDATES)
 SANS_FONT_PATH = find_font(SANS_FONT_CANDIDATES)
 
 
@@ -66,10 +72,26 @@ def region_luminance(img_rgb: Image.Image, box) -> float:
     return ImageStat.Stat(crop).mean[0]
 
 
-def draw_tracked_text(draw: ImageDraw.ImageDraw, xy, text: str, font, fill, tracking: float = 0.0):
+def draw_tracked_text(
+    draw: ImageDraw.ImageDraw,
+    xy,
+    text: str,
+    font,
+    fill,
+    tracking: float = 0.0,
+    stroke_width: int = 0,
+    stroke_fill=None,
+):
     x, y = xy
     for ch in text:
-        draw.text((x, y), ch, font=font, fill=fill)
+        draw.text(
+            (x, y),
+            ch,
+            font=font,
+            fill=fill,
+            stroke_width=stroke_width,
+            stroke_fill=stroke_fill,
+        )
         bbox = draw.textbbox((0, 0), ch, font=font)
         ch_w = bbox[2] - bbox[0]
         x += ch_w + tracking
@@ -95,45 +117,55 @@ def apply_watermark(img: Image.Image) -> Image.Image:
 
     overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
 
-    # 1. Subtle anti-crop diagonal center brand mark
+    # 1. Visible luxury-gold anti-crop diagonal trademark across the center
     center_luma = region_luminance(rgb, (w * 0.2, h * 0.3, w * 0.8, h * 0.7))
-    diag_text = "DECOON LIGHTS"
-    # Fit comfortably within ~66% of image width even on narrow vertical fixtures
-    diag_font_size = max(16, min(int(w * 0.058), int(min_dim * 0.068), 54))
+    diag_text = "DECOON LIGHTS™"
+    diag_font_size = max(18, min(int(w * 0.062), int(min_dim * 0.072), 56))
     diag_font = load_font(SERIF_FONT_PATH, diag_font_size)
-    tracking = max(2.0, diag_font_size * 0.22)
+    tracking = max(2.0, diag_font_size * 0.18)
 
     tmp_draw = ImageDraw.Draw(overlay)
     tw, th = measure_tracked_text(tmp_draw, diag_text, diag_font, tracking)
 
-    # Scale down slightly if still wider than 74% of image width
-    if tw > w * 0.74:
-        scale = (w * 0.74) / max(tw, 1)
-        diag_font_size = max(13, int(diag_font_size * scale))
+    if tw > w * 0.76:
+        scale = (w * 0.76) / max(tw, 1)
+        diag_font_size = max(14, int(diag_font_size * scale))
         diag_font = load_font(SERIF_FONT_PATH, diag_font_size)
-        tracking = max(1.5, diag_font_size * 0.20)
+        tracking = max(1.4, diag_font_size * 0.16)
         tw, th = measure_tracked_text(tmp_draw, diag_text, diag_font, tracking)
 
-    pad = max(24, int(diag_font_size * 0.8))
+    pad = max(28, int(diag_font_size * 0.9))
     stamp = Image.new("RGBA", (tw + pad * 2, th + pad * 2), (0, 0, 0, 0))
     sdraw = ImageDraw.Draw(stamp)
 
     if center_luma < 145:
-        main_fill = (250, 240, 222, 56)
-        shadow_fill = (10, 8, 6, 40)
+        # Vibrant champagne / royal gold on dark or rich interiors
+        main_fill = (246, 198, 76, 118)
+        stroke_fill = (20, 14, 4, 96)
+        shadow_fill = (10, 7, 2, 118)
     else:
-        main_fill = (52, 42, 28, 48)
-        shadow_fill = (255, 255, 255, 34)
+        # Rich burnished royal gold / deep bronze on light/white studio backdrops
+        main_fill = (182, 118, 16, 116)
+        stroke_fill = (255, 250, 236, 108)
+        shadow_fill = (255, 248, 230, 110)
 
-    shadow_off = max(1, int(round(diag_font_size * 0.045)))
+    shadow_off = max(2, int(round(diag_font_size * 0.055)))
     draw_tracked_text(sdraw, (pad + shadow_off, pad + shadow_off), diag_text, diag_font, shadow_fill, tracking)
-    draw_tracked_text(sdraw, (pad, pad), diag_text, diag_font, main_fill, tracking)
+    draw_tracked_text(
+        sdraw,
+        (pad, pad),
+        diag_text,
+        diag_font,
+        main_fill,
+        tracking,
+        stroke_width=1,
+        stroke_fill=stroke_fill,
+    )
 
     angle = 24 if (h / max(w, 1)) < 1.65 else 34
     rotated = stamp.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
     rw, rh = rotated.size
 
-    # Place cleanly centered (and lightly repeated vertically on very tall narrow images)
     if h / max(w, 1) > 1.85:
         for frac in (0.34, 0.66):
             cx = (w - rw) // 2
@@ -144,39 +176,61 @@ def apply_watermark(img: Image.Image) -> Image.Image:
         cy = (h - rh) // 2
         overlay.alpha_composite(rotated, (cx, cy))
 
-    # 2. Refined bottom-right corner signature mark
-    corner_margin_x = max(12, int(w * 0.032))
-    corner_margin_y = max(12, int(h * 0.026))
+    # 2. High-contrast Warm Obsidian & Royal Gold trademark badge (bottom-right)
+    corner_margin_x = max(10, int(w * 0.028))
+    corner_margin_y = max(10, int(h * 0.024))
+    odraw = ImageDraw.Draw(overlay)
 
     if w >= 520:
-        sig_text = "DECOON LIGHTS  ·  decoonlights.com"
-        sig_size = max(12, min(int(w * 0.022), 20))
+        brand_text = "DECOON LIGHTS™"
+        site_text = "  ·  decoonlights.com"
+        badge_font_size = max(12, min(int(w * 0.021), 19))
     else:
-        sig_text = "DECOON LIGHTS"
-        sig_size = max(11, min(int(w * 0.036), 17))
+        brand_text = "DECOON LIGHTS™"
+        site_text = ""
+        badge_font_size = max(11, min(int(w * 0.033), 16))
 
-    sig_font = load_font(SANS_FONT_PATH, sig_size)
-    sig_tracking = max(0.8, sig_size * 0.08)
-    odraw = ImageDraw.Draw(overlay)
-    sw, sh = measure_tracked_text(odraw, sig_text, sig_font, sig_tracking)
+    brand_font = load_font(SANS_BOLD_FONT_PATH, badge_font_size)
+    site_font = load_font(SANS_FONT_PATH, max(10, int(badge_font_size * 0.92)))
+    brand_tracking = max(0.8, badge_font_size * 0.07)
 
-    sx = max(corner_margin_x, w - sw - corner_margin_x)
-    sy = max(corner_margin_y, h - sh - corner_margin_y - int(sig_size * 0.25))
+    bw, bh = measure_tracked_text(odraw, brand_text, brand_font, brand_tracking)
+    if site_text:
+        sbbox = odraw.textbbox((0, 0), site_text, font=site_font)
+        sw = sbbox[2] - sbbox[0]
+        sh = sbbox[3] - sbbox[1]
+    else:
+        sw, sh = 0, 0
 
-    corner_luma = region_luminance(
-        rgb,
-        (max(0, sx - 8), max(0, sy - 6), min(w, sx + sw + 8), min(h, sy + sh + 8)),
+    text_h = max(bh, sh)
+    pad_x = max(10, int(badge_font_size * 0.72))
+    pad_y = max(6, int(badge_font_size * 0.42))
+    pill_w = bw + sw + pad_x * 2
+    pill_h = text_h + pad_y * 2
+
+    px1 = w - corner_margin_x
+    py1 = h - corner_margin_y
+    px0 = max(corner_margin_x, px1 - pill_w)
+    py0 = max(corner_margin_y, py1 - pill_h)
+    radius = max(8, pill_h // 2)
+
+    # Translucent obsidian capsule with luminous royal-gold border
+    odraw.rounded_rectangle(
+        [px0, py0, px1, py1],
+        radius=radius,
+        fill=(18, 14, 10, 192),
+        outline=(232, 184, 72, 235),
+        width=max(1, int(badge_font_size >= 16) + 1),
     )
 
-    if corner_luma < 145:
-        sig_fill = (242, 218, 172, 168)
-        sig_shadow = (0, 0, 0, 140)
-    else:
-        sig_fill = (64, 50, 32, 152)
-        sig_shadow = (255, 255, 255, 128)
-
-    draw_tracked_text(odraw, (sx + 1, sy + 1), sig_text, sig_font, sig_shadow, sig_tracking)
-    draw_tracked_text(odraw, (sx, sy), sig_text, sig_font, sig_fill, sig_tracking)
+    tx = px0 + pad_x
+    brand_top = odraw.textbbox((0, 0), "DECOON", font=brand_font)[1]
+    ty = py0 + (pill_h - text_h) // 2 - brand_top
+    draw_tracked_text(odraw, (tx, ty), brand_text, brand_font, (250, 208, 96, 252), brand_tracking)
+    if site_text:
+        site_top = odraw.textbbox((0, 0), "decoonlights.com", font=site_font)[1]
+        sy_text = py0 + (pill_h - sh) // 2 - site_top
+        odraw.text((tx + bw, sy_text), site_text, font=site_font, fill=(246, 240, 228, 232))
 
     result = Image.alpha_composite(base, overlay).convert("RGB")
     return result
@@ -217,7 +271,6 @@ def make_preview(sample_paths, out_path):
             resized = wm.resize((int(wm.width * scale), target_h), Image.Resampling.LANCZOS)
             panels.append(resized)
 
-    # Create 2x2 grid on dark neutral backdrop
     cols = 2
     rows = (len(panels) + 1) // 2
     col_w = max(p.width for p in panels)
@@ -233,10 +286,10 @@ def make_preview(sample_paths, out_path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Bake subtle DECOON LIGHTS watermark into catalogue images.")
+    parser = argparse.ArgumentParser(description="Bake rich gold DECOON LIGHTS™ trademark watermark into catalogue images.")
     parser.add_argument("--images-dir", default="images", help="Directory containing product images")
     parser.add_argument("--preview", nargs="+", help="Generate a 2x2 preview JPEG from sample image paths")
-    parser.add_argument("--preview-out", default="/tmp/watermark_preview.jpg", help="Output path for preview grid")
+    parser.add_argument("--preview-out", default="/tmp/watermark_preview_v2.jpg", help="Output path for preview grid")
     parser.add_argument("--force", action="store_true", help="Re-watermark even if EXIF tag is present")
     parser.add_argument("--workers", type=int, default=max(2, (os.cpu_count() or 4)), help="Parallel worker count")
     args = parser.parse_args()
