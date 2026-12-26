@@ -11,3 +11,7 @@ A fast, zero-dependency static lighting catalogue website for **[DECOON Lights](
 
 ## Updating Products
 All product records live in `data/products.json` and images live in `images/`. Edit `data/products.json` and push to `main` to automatically update the live site.
+
+## AI Space Advisor (Gemini Gem)
+Run `python3 scripts/export_gemini_index.py` to regenerate `data/gemini_catalog_index.md` whenever products change. See [GEMINI_GEM_SETUP.md](GEMINI_GEM_SETUP.md) for setup and sharing instructions.
+

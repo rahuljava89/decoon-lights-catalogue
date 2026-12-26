@@ -42,6 +42,14 @@
     mobileMenuBtn: document.getElementById("mobileMenuBtn"),
     mobileNavDrawer: document.getElementById("mobileNavDrawer"),
     mobileNavCloseBtn: document.getElementById("mobileNavCloseBtn"),
+    collectionsDropdown: document.getElementById("collectionsDropdown"),
+    collectionsDropdownBtn: document.getElementById("collectionsDropdownBtn"),
+    collectionsDropdownMenu: document.getElementById("collectionsDropdownMenu"),
+    collectionsDropdownGrid: document.getElementById("collectionsDropdownGrid"),
+    dropdownAllCount: document.getElementById("dropdownAllCount"),
+    dropdownOverviewLink: document.getElementById("dropdownOverviewLink"),
+    mobileCollectionsToggle: document.getElementById("mobileCollectionsToggle"),
+    mobileCollectionsSubmenu: document.getElementById("mobileCollectionsSubmenu"),
     metricTotal: document.getElementById("metricTotal"),
     metricCategories: document.getElementById("metricCategories"),
     metricNew: document.getElementById("metricNew"),
@@ -57,6 +65,16 @@
     filterBar: document.getElementById("filterBar"),
     categoryPillsRail: document.getElementById("categoryPillsRail"),
     categoryPills: document.getElementById("categoryPills"),
+    filtersPopoverWrap: document.getElementById("filtersPopoverWrap"),
+    filtersPopoverBtn: document.getElementById("filtersPopoverBtn"),
+    filtersActiveBadge: document.getElementById("filtersActiveBadge"),
+    filtersPopover: document.getElementById("filtersPopover"),
+    filtersPopoverCloseBtn: document.getElementById("filtersPopoverCloseBtn"),
+    filtersPopoverResetBtn: document.getElementById("filtersPopoverResetBtn"),
+    filtersPopoverDoneBtn: document.getElementById("filtersPopoverDoneBtn"),
+    categoryChipGroup: document.getElementById("categoryChipGroup"),
+    priceChipGroup: document.getElementById("priceChipGroup"),
+    finishChipGroup: document.getElementById("finishChipGroup"),
     finishFilter: document.getElementById("finishFilter"),
     priceFilter: document.getElementById("priceFilter"),
     sortSelect: document.getElementById("sortSelect"),
@@ -467,6 +485,7 @@
       populateContactCategoryDropdown();
       renderNewArrivals(newItems);
       renderCollections();
+      renderHeaderCollectionsMenus(newItems.length, roomViewCount);
       renderCategoryPills(newItems.length, roomViewCount);
       renderFooterCategories();
       updateShortlistBadge();
@@ -494,6 +513,7 @@
       "Rose Gold",
       "White",
       "Warm White",
+      "Sand Grey",
       "Brass",
       "Copper",
       "Amber Glass",
@@ -510,6 +530,71 @@
       sorted
         .map(([name, n]) => `<option value="${escapeHtml(name.toLowerCase())}">${escapeHtml(name)} (${n})</option>`)
         .join("");
+
+    if (el.finishChipGroup) {
+      el.finishChipGroup.innerHTML =
+        `<button type="button" class="fp-chip active" data-finish-val="all">All Finishes</button>` +
+        sorted
+          .map(
+            ([name, n]) =>
+              `<button type="button" class="fp-chip" data-finish-val="${escapeHtml(name.toLowerCase())}">${escapeHtml(name)} <span class="pill-count">${n}</span></button>`
+          )
+          .join("");
+    }
+  }
+
+  function renderHeaderCollectionsMenus(newCount = 0, roomViewCount = 0) {
+    if (el.dropdownAllCount) {
+      el.dropdownAllCount.textContent = String(state.products.length);
+    }
+
+    const items = [
+      ...state.categories.map((cat) => ({ name: cat.name, count: cat.count })),
+      ...(newCount > 0 ? [{ name: "New Arrivals", count: newCount }] : []),
+      ...(roomViewCount > 0 ? [{ name: "Room Views", label: "AI Room Views", count: roomViewCount }] : []),
+    ];
+
+    if (el.collectionsDropdownGrid) {
+      el.collectionsDropdownGrid.innerHTML = items
+        .map(
+          (item) => `
+          <button type="button" class="nav-dropdown-item" data-dropdown-cat="${escapeHtml(item.name)}" role="menuitem">
+            <span class="nav-dropdown-item-name">${escapeHtml(item.label || item.name)}</span>
+            <span class="nav-dropdown-item-count">${item.count}</span>
+          </button>
+        `
+        )
+        .join("");
+    }
+
+    if (el.mobileCollectionsSubmenu) {
+      el.mobileCollectionsSubmenu.innerHTML =
+        `<button type="button" class="mobile-cat-item" data-mobile-cat="All">
+          <span>All Collections</span>
+          <span class="mobile-cat-count">${state.products.length}</span>
+        </button>` +
+        state.categories
+          .map(
+            (cat) => `
+          <button type="button" class="mobile-cat-item" data-mobile-cat="${escapeHtml(cat.name)}">
+            <span>${escapeHtml(cat.name)}</span>
+            <span class="mobile-cat-count">${cat.count}</span>
+          </button>
+        `
+          )
+          .join("");
+    }
+
+    if (el.categoryChipGroup) {
+      el.categoryChipGroup.innerHTML =
+        `<button type="button" class="fp-chip active" data-cat-val="All">All <span class="pill-count">${state.products.length}</span></button>` +
+        items
+          .map(
+            (item) =>
+              `<button type="button" class="fp-chip" data-cat-val="${escapeHtml(item.name)}">${escapeHtml(item.label || item.name)} <span class="pill-count">${item.count}</span></button>`
+          )
+          .join("");
+    }
   }
 
   function populateContactCategoryDropdown() {
@@ -880,6 +965,49 @@
     if (activePill && el.categoryPills) {
       activePill.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
       setTimeout(updateCategoryRailFades, 220);
+    }
+
+    if (el.collectionsDropdownMenu) {
+      el.collectionsDropdownMenu.querySelectorAll("[data-dropdown-cat]").forEach((btn) => {
+        btn.classList.toggle("active", !state.similarToId && btn.dataset.dropdownCat === state.selectedCategory);
+      });
+    }
+    if (el.mobileCollectionsSubmenu) {
+      el.mobileCollectionsSubmenu.querySelectorAll("[data-mobile-cat]").forEach((btn) => {
+        btn.classList.toggle("active", !state.similarToId && btn.dataset.mobileCat === state.selectedCategory);
+      });
+    }
+
+    // Sync Filters popover chips, badge count, and live result count button
+    if (el.categoryChipGroup) {
+      el.categoryChipGroup.querySelectorAll("[data-cat-val]").forEach((btn) => {
+        btn.classList.toggle("active", !state.similarToId && btn.dataset.catVal === state.selectedCategory);
+      });
+    }
+    if (el.priceChipGroup) {
+      el.priceChipGroup.querySelectorAll("[data-price-val]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.priceVal === state.selectedPrice);
+      });
+    }
+    if (el.finishChipGroup) {
+      el.finishChipGroup.querySelectorAll("[data-finish-val]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.finishVal === state.selectedFinish);
+      });
+    }
+    const refineCount =
+      (state.selectedCategory !== "All" ? 1 : 0) +
+      (state.selectedFinish !== "all" ? 1 : 0) +
+      (state.selectedPrice !== "all" ? 1 : 0);
+    if (el.filtersActiveBadge) {
+      el.filtersActiveBadge.textContent = String(refineCount);
+      el.filtersActiveBadge.hidden = refineCount === 0;
+    }
+    if (el.filtersPopoverBtn) {
+      el.filtersPopoverBtn.classList.toggle("has-active", refineCount > 0);
+    }
+    if (el.filtersPopoverDoneBtn) {
+      const n = state.filtered.length;
+      el.filtersPopoverDoneBtn.textContent = `Show ${n.toLocaleString("en-IN")} ${n === 1 ? "Fixture" : "Fixtures"}`;
     }
 
     const hasActiveFilters =
@@ -1569,15 +1697,73 @@
       el.searchInput.focus();
     });
 
-    // Mobile hamburger menu drawer
+    // Desktop Header Collections dropdown
+    let dropdownCloseTimer = null;
+    function setCollectionsDropdownOpen(isOpen) {
+      if (!el.collectionsDropdown) return;
+      clearTimeout(dropdownCloseTimer);
+      el.collectionsDropdown.classList.toggle("open", isOpen);
+      el.collectionsDropdownBtn?.setAttribute("aria-expanded", String(isOpen));
+    }
+
+    if (el.collectionsDropdown) {
+      el.collectionsDropdown.addEventListener("mouseenter", () => {
+        clearTimeout(dropdownCloseTimer);
+        setCollectionsDropdownOpen(true);
+      });
+      el.collectionsDropdown.addEventListener("mouseleave", () => {
+        dropdownCloseTimer = setTimeout(() => setCollectionsDropdownOpen(false), 140);
+      });
+    }
+
+    if (el.collectionsDropdownBtn && el.collectionsDropdown) {
+      el.collectionsDropdownBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const next = !el.collectionsDropdown.classList.contains("open");
+        setCollectionsDropdownOpen(next);
+      });
+    }
+    if (el.collectionsDropdownMenu) {
+      el.collectionsDropdownMenu.addEventListener("click", (e) => {
+        const catBtn = e.target.closest("[data-dropdown-cat]");
+        if (catBtn) {
+          selectCategorySmart(catBtn.dataset.dropdownCat, { scrollToCatalogue: true });
+          setCollectionsDropdownOpen(false);
+          return;
+        }
+        if (e.target.closest("#dropdownOverviewLink")) {
+          setCollectionsDropdownOpen(false);
+        }
+      });
+    }
+
+    // Mobile hamburger menu drawer & Collections accordion
     if (el.mobileMenuBtn) {
       el.mobileMenuBtn.addEventListener("click", openMobileNav);
     }
     if (el.mobileNavCloseBtn) {
       el.mobileNavCloseBtn.addEventListener("click", closeMobileNav);
     }
+    if (el.mobileCollectionsToggle && el.mobileCollectionsSubmenu) {
+      el.mobileCollectionsToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = el.mobileCollectionsSubmenu.classList.toggle("open");
+        el.mobileCollectionsToggle.setAttribute("aria-expanded", String(isOpen));
+      });
+    }
+    if (el.mobileCollectionsSubmenu) {
+      el.mobileCollectionsSubmenu.addEventListener("click", (e) => {
+        const catBtn = e.target.closest("[data-mobile-cat]");
+        if (!catBtn) return;
+        selectCategorySmart(catBtn.dataset.mobileCat, { scrollToCatalogue: true });
+        closeMobileNav();
+      });
+    }
     if (el.mobileNavDrawer) {
       el.mobileNavDrawer.addEventListener("click", (e) => {
+        if (e.target.closest(".mobile-accordion-trigger") || e.target.closest(".mobile-collections-submenu")) {
+          return;
+        }
         if (e.target === el.mobileNavDrawer || e.target.closest(".mobile-nav-link")) {
           closeMobileNav();
         }
@@ -1708,7 +1894,71 @@
       });
     }
 
-    // Dropdown filters
+    // Concise Filters popover & one-tap chip controls
+    function setFiltersPopoverOpen(isOpen) {
+      if (!el.filtersPopover) return;
+      el.filtersPopover.hidden = !isOpen;
+      el.filtersPopoverBtn?.setAttribute("aria-expanded", String(isOpen));
+    }
+
+    if (el.filtersPopoverBtn && el.filtersPopover) {
+      el.filtersPopoverBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setFiltersPopoverOpen(el.filtersPopover.hidden);
+      });
+    }
+    el.filtersPopoverCloseBtn?.addEventListener("click", () => setFiltersPopoverOpen(false));
+    el.filtersPopoverDoneBtn?.addEventListener("click", () => setFiltersPopoverOpen(false));
+    el.filtersPopoverResetBtn?.addEventListener("click", () => {
+      state.selectedCategory = "All";
+      state.selectedFinish = "all";
+      state.selectedPrice = "all";
+      if (el.finishFilter) el.finishFilter.value = "all";
+      if (el.priceFilter) el.priceFilter.value = "all";
+      applyFilters(true, "push");
+    });
+
+    if (el.categoryChipGroup) {
+      el.categoryChipGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-cat-val]");
+        if (!btn) return;
+        selectCategorySmart(btn.dataset.catVal, { scrollToCatalogue: false });
+      });
+    }
+
+    if (el.priceChipGroup) {
+      el.priceChipGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-price-val]");
+        if (!btn) return;
+        state.similarToId = null;
+        state.selectedPrice = btn.dataset.priceVal;
+        if (el.priceFilter) el.priceFilter.value = state.selectedPrice;
+        applyFilters(true, "push");
+      });
+    }
+
+    if (el.finishChipGroup) {
+      el.finishChipGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-finish-val]");
+        if (!btn) return;
+        state.similarToId = null;
+        state.selectedFinish = btn.dataset.finishVal;
+        if (el.finishFilter) el.finishFilter.value = state.selectedFinish;
+        applyFilters(true, "push");
+      });
+    }
+
+    // Close header Collections dropdown or Filters popover when clicking outside
+    document.addEventListener("click", (e) => {
+      if (el.collectionsDropdown?.classList.contains("open") && !e.target.closest("#collectionsDropdown")) {
+        setCollectionsDropdownOpen(false);
+      }
+      if (el.filtersPopover && !el.filtersPopover.hidden && !e.target.closest("#filtersPopoverWrap")) {
+        setFiltersPopoverOpen(false);
+      }
+    });
+
+    // Dropdown filters (synced selects + Sort)
     el.finishFilter.addEventListener("change", () => {
       state.similarToId = null;
       state.selectedFinish = el.finishFilter.value;
@@ -1928,6 +2178,10 @@
           closeDrawer();
         } else if (el.mobileNavDrawer && el.mobileNavDrawer.classList.contains("open")) {
           closeMobileNav();
+        } else if (el.filtersPopover && !el.filtersPopover.hidden) {
+          setFiltersPopoverOpen(false);
+        } else if (el.collectionsDropdown?.classList.contains("open")) {
+          setCollectionsDropdownOpen(false);
         }
         return;
       }
@@ -1945,8 +2199,201 @@
           navigateModal(1);
         }
       }
+
+      // Block casual Ctrl+S / Cmd+S page save shortcut
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        showToast("Catalogue images are © DECOON Lights — use Share Link or WhatsApp to enquire.");
+      }
+    });
+
+    // Image anti-save / anti-copy deterrents (desktop right-click, drag-save & mobile long-press)
+    let lastProtectToastAt = 0;
+    const PROTECTED_MEDIA_SELECTOR =
+      "img, .product-media, .arrival-media, .collection-card, .modal-stage, .lightbox-stage, .modal-thumb-btn, .modal-similar-card, .drawer-thumb, .hero-media, .about-media-frame, .similar-banner-left";
+
+    document.addEventListener("contextmenu", (e) => {
+      if (e.target.closest(PROTECTED_MEDIA_SELECTOR)) {
+        e.preventDefault();
+        const now = Date.now();
+        if (now - lastProtectToastAt > 5000) {
+          lastProtectToastAt = now;
+          showToast("Images are © DECOON Lights — use Share Link or WhatsApp to enquire.");
+        }
+      }
+    });
+
+    document.addEventListener("dragstart", (e) => {
+      if (e.target.closest(PROTECTED_MEDIA_SELECTOR)) {
+        e.preventDefault();
+      }
     });
   }
 
-  document.addEventListener("DOMContentLoaded", init);
+  /* ------------------------------------------------------------------------
+     AI Space Advisor (ChatGPT / Claude / Gemini Prompt Launcher)
+     ------------------------------------------------------------------------ */
+  function initAiAdvisor() {
+    const fabBtn = document.getElementById("aiAdvisorFabBtn");
+    const modal = document.getElementById("aiAdvisorModal");
+    const closeBtn = document.getElementById("aiAdvisorCloseBtn");
+    const roomChips = Array.from(document.querySelectorAll("#aiRoomChips .ai-chip"));
+    const notesInput = document.getElementById("aiSpaceNotes");
+    const platformTabs = Array.from(document.querySelectorAll("#aiPlatformTabs .ai-tab"));
+    const promptPreview = document.getElementById("aiPromptPreview");
+    const copyBtn = document.getElementById("aiCopyPromptBtn");
+    const openPrimaryBtn = document.getElementById("aiOpenPrimaryBtn");
+
+    if (!fabBtn || !modal || !promptPreview || !openPrimaryBtn) return;
+
+    const SKILL_URL = "https://rahuljava89.github.io/decoon-lights-catalogue/skills/decoon-lights-advisor/SKILL.md";
+    const CATALOG_URL = "https://rahuljava89.github.io/decoon-lights-catalogue/data/gemini_catalog_index.md";
+    const PLATFORMS = {
+      chatgpt: { label: "ChatGPT", url: "https://chatgpt.com/", prefillParam: "q" },
+      claude: { label: "Claude", url: "https://claude.ai/new", prefillParam: "q" },
+      gemini: { label: "Gemini", url: "https://gemini.google.com/app", prefillParam: null },
+    };
+
+    let selectedPlatform = "chatgpt";
+    const selectedRooms = new Set();
+
+    function buildPrompt() {
+      const platform = PLATFORMS[selectedPlatform];
+      const rooms = Array.from(selectedRooms);
+      const notes = (notesInput?.value || "").trim();
+
+      const totalCount = state.products.length || 900;
+      const lines = [
+        "Act as the DECOON Lights Space Advisor using this official skill and catalogue:",
+        `- Skill instructions: ${SKILL_URL}`,
+        `- Live product catalogue (${totalCount} items): ${CATALOG_URL}`,
+        "",
+        "If you cannot open links, tell me so I can attach the downloaded `decoon-lights-catalogue-index.md` file. I will also upload a photo of my space.",
+        "",
+      ];
+
+      if (rooms.length > 0 || notes) {
+        lines.push("My space details:");
+        if (rooms.length > 0) lines.push(`- Room / Area: ${rooms.join(", ")}`);
+        if (notes) lines.push(`- Notes / Budget / Style: ${notes}`);
+        lines.push("");
+      }
+
+      lines.push(
+        "Please analyze my space photo and description, then recommend 4 to 6 real matching DECOON Lights fixtures strictly from the catalogue index.",
+        "For each item include: exact Model & Name, Category & Finish, INR Price (or Price on Request), 1-line reason it fits, and the EXACT clickable `https://rahuljava89.github.io/decoon-lights-catalogue/?product=...` link copied verbatim from the catalogue.",
+        "Do NOT invent product IDs, prices, or URLs. Also suggest 1–2 category browse links and end with WhatsApp enquiry: https://wa.me/919814441802 (+91 98144 41802)."
+      );
+
+      if (selectedPlatform === "gemini") {
+        lines.push("", "(If you have my `decoon-lights-advisor` Skill enabled, follow it strictly.)");
+      }
+
+      return lines.join("\n");
+    }
+
+    function updateUi() {
+      const prompt = buildPrompt();
+      const platform = PLATFORMS[selectedPlatform];
+      promptPreview.value = prompt;
+      openPrimaryBtn.textContent = `Copy Prompt & Open ${platform.label} →`;
+
+      if (platform.prefillParam) {
+        const encoded = encodeURIComponent(prompt);
+        // Keep query URL within safe browser limits; clipboard always holds the full prompt
+        openPrimaryBtn.href =
+          encoded.length <= 2400 ? `${platform.url}?${platform.prefillParam}=${encoded}` : platform.url;
+      } else {
+        openPrimaryBtn.href = platform.url;
+      }
+    }
+
+    async function copyPrompt(silent = false) {
+      const text = promptPreview.value;
+      try {
+        await navigator.clipboard.writeText(text);
+        if (!silent) showToast("Prompt copied! Paste it with your space photo.");
+        return true;
+      } catch {
+        promptPreview.focus();
+        promptPreview.select();
+        try {
+          document.execCommand("copy");
+          if (!silent) showToast("Prompt copied! Paste it with your space photo.");
+          return true;
+        } catch {
+          if (!silent) showToast("Select and copy the prompt above.");
+          return false;
+        }
+      }
+    }
+
+    function openAdvisorModal() {
+      updateUi();
+      modal.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeAdvisorModal() {
+      modal.classList.remove("open");
+      if (!isAnyOverlayOpen()) {
+        document.body.style.overflow = "";
+      }
+    }
+
+    fabBtn.addEventListener("click", openAdvisorModal);
+    closeBtn?.addEventListener("click", closeAdvisorModal);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeAdvisorModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modal.classList.contains("open")) {
+        closeAdvisorModal();
+      }
+    });
+
+    roomChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const room = chip.dataset.room || "";
+        if (selectedRooms.has(room)) {
+          selectedRooms.delete(room);
+          chip.classList.remove("active");
+        } else {
+          selectedRooms.add(room);
+          chip.classList.add("active");
+        }
+        updateUi();
+      });
+    });
+
+    notesInput?.addEventListener("input", updateUi);
+
+    platformTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const ai = tab.dataset.ai;
+        if (!ai || !PLATFORMS[ai]) return;
+        selectedPlatform = ai;
+        platformTabs.forEach((t) => {
+          const isActive = t === tab;
+          t.classList.toggle("active", isActive);
+          t.setAttribute("aria-selected", String(isActive));
+        });
+        updateUi();
+      });
+    });
+
+    copyBtn?.addEventListener("click", () => copyPrompt(false));
+    openPrimaryBtn.addEventListener("click", () => {
+      copyPrompt(true);
+      showToast(`Prompt copied! Upload your space photo in ${PLATFORMS[selectedPlatform].label}.`);
+    });
+
+    updateUi();
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    init();
+    initAiAdvisor();
+  });
 })();
