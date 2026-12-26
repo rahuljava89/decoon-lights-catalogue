@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageStat
 
-WATERMARK_TAG = "DECOON_WM_V2"
+WATERMARK_TAG = "DECOON_WM_V3"
 EXIF_SOFTWARE_TAG = 0x0131
 
 SERIF_FONT_CANDIDATES = [
@@ -139,28 +139,17 @@ def apply_watermark(img: Image.Image) -> Image.Image:
     sdraw = ImageDraw.Draw(stamp)
 
     if center_luma < 145:
-        # Vibrant champagne / royal gold on dark or rich interiors
-        main_fill = (246, 198, 76, 118)
-        stroke_fill = (20, 14, 4, 96)
-        shadow_fill = (10, 7, 2, 118)
+        # Whisper-subtle warm gold on dark or rich interiors (keeps fixture details crisp)
+        main_fill = (248, 208, 102, 46)
+        shadow_fill = (10, 7, 2, 26)
     else:
-        # Rich burnished royal gold / deep bronze on light/white studio backdrops
-        main_fill = (182, 118, 16, 116)
-        stroke_fill = (255, 250, 236, 108)
-        shadow_fill = (255, 248, 230, 110)
+        # Whisper-subtle burnished gold on light/white studio backdrops
+        main_fill = (168, 110, 22, 42)
+        shadow_fill = (255, 250, 238, 24)
 
-    shadow_off = max(2, int(round(diag_font_size * 0.055)))
+    shadow_off = max(1, int(round(diag_font_size * 0.04)))
     draw_tracked_text(sdraw, (pad + shadow_off, pad + shadow_off), diag_text, diag_font, shadow_fill, tracking)
-    draw_tracked_text(
-        sdraw,
-        (pad, pad),
-        diag_text,
-        diag_font,
-        main_fill,
-        tracking,
-        stroke_width=1,
-        stroke_fill=stroke_fill,
-    )
+    draw_tracked_text(sdraw, (pad, pad), diag_text, diag_font, main_fill, tracking)
 
     angle = 24 if (h / max(w, 1)) < 1.65 else 34
     rotated = stamp.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
