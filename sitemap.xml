@@ -3,7 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://rahuljava89.github.io/decoon-lights-catalogue/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -12,73 +12,293 @@
     </image:image>
     <image:image>
       <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/assets/about-showroom.webp</image:loc>
-      <image:title>DECOON Lights Architectural Lighting Showroom</image:title>
+      <image:title>DECOON Lights Architectural Lighting Showroom Ludhiana</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/?category=Chandeliers</loc>
-    <lastmod>2026-12-24</lastmod>
+    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/chandeliers/</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.95</priority>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_chn_001.webp</image:loc>
+      <image:title>DECOON Lights Chandeliers Luxury Showroom</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_chn_002.webp</image:loc>
+      <image:title>CH8029 Chandelier — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_chn_003.webp</image:loc>
+      <image:title>CH5006 Chandelier — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_chn_004.webp</image:loc>
+      <image:title>CH2885 Chandelier — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_chn_005.webp</image:loc>
+      <image:title>CH2886 Chandelier — DECOON Lights</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/?category=Double+Height+Chandeliers</loc>
-    <lastmod>2026-12-24</lastmod>
+    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/double-height-chandeliers/</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.95</priority>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_dhc_001.webp</image:loc>
+      <image:title>DECOON Lights Double Height Chandeliers Luxury Showroom</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_dhc_002.webp</image:loc>
+      <image:title>AM8050 Double Height Chandelier — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_dhc_003.webp</image:loc>
+      <image:title>AM7320-1000 Double Height Chandelier — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_dhc_004.webp</image:loc>
+      <image:title>AM26008-800 Double Height Chandelier — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_dhc_005.webp</image:loc>
+      <image:title>D200 Double Height Chandelier — DECOON Lights</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/?category=Hanging+Lights</loc>
-    <lastmod>2026-12-24</lastmod>
+    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/hanging-lights/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_hng_001.webp</image:loc>
+      <image:title>DECOON Lights Hanging Lights Luxury Showroom</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_hng_002.webp</image:loc>
+      <image:title>A04 Hanging Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_hng_003.webp</image:loc>
+      <image:title>A05 Hanging Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_hng_004.webp</image:loc>
+      <image:title>A06 Hanging Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_hng_005.webp</image:loc>
+      <image:title>A09 Hanging Light — DECOON Lights</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/long-stair-hangings/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_str_001.webp</image:loc>
+      <image:title>DECOON Lights Long Stair Hangings Luxury Showroom</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_str_002.webp</image:loc>
+      <image:title>M382-19 Staircase Hanging Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_str_003.webp</image:loc>
+      <image:title>M383-19 Staircase Hanging Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_str_004.webp</image:loc>
+      <image:title>M384-19 Staircase Hanging Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_str_005.webp</image:loc>
+      <image:title>M385-19 Staircase Hanging Light — DECOON Lights</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/wall-lights/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_wl1_001.webp</image:loc>
+      <image:title>DECOON Lights Wall Lights Luxury Showroom</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_wl1_002.webp</image:loc>
+      <image:title>9871-2W Wall Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_wl1_003.webp</image:loc>
+      <image:title>9802-1W Wall Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_wl1_004.webp</image:loc>
+      <image:title>9802-2W Wall Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_wl1_005.webp</image:loc>
+      <image:title>9803-1W Wall Light — DECOON Lights</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/decorative-fans/</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/cover_fans_ai.webp</image:loc>
+      <image:title>DECOON Lights Decorative Fans Luxury Showroom</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_fan_002.webp</image:loc>
+      <image:title>CT108-5 LED Decorative Fan — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_fan_003.webp</image:loc>
+      <image:title>CT108-5 LED Decorative Fan — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_fan_004.webp</image:loc>
+      <image:title>CT108-5 LED Decorative Fan — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_fan_005.webp</image:loc>
+      <image:title>CT315 LED Decorative Fan — DECOON Lights</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/?category=Long+Stair+Hangings</loc>
-    <lastmod>2026-12-24</lastmod>
+    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/table-lamps/</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/cover_lamps_ai.webp</image:loc>
+      <image:title>DECOON Lights Table Lamps Luxury Showroom</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_tlp_001.webp</image:loc>
+      <image:title>ML-2005 Designer Table Lamp — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_tlp_003.webp</image:loc>
+      <image:title>ML-004 Designer Table Lamp — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_tlp_004.webp</image:loc>
+      <image:title>ML-001 Designer Table Lamp — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_tlp_005.webp</image:loc>
+      <image:title>ML-029 Designer Table Lamp — DECOON Lights</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/?category=Wall+Lights</loc>
-    <lastmod>2026-12-24</lastmod>
+    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/elevation-lights/</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/elv_032.webp</image:loc>
+      <image:title>DECOON Lights Elevation Lights Luxury Showroom</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_elv_001.webp</image:loc>
+      <image:title>MY210/2W LED Elevation Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_elv_002.webp</image:loc>
+      <image:title>MY210 Sleek LED Elevation Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_elv_003.webp</image:loc>
+      <image:title>MY210/4W LED Elevation Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_elv_004.webp</image:loc>
+      <image:title>MY210/4W RGB Elevation Light — DECOON Lights</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/?category=Decorative+Fans</loc>
-    <lastmod>2026-12-24</lastmod>
+    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/gate-lights/</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_gte_001.webp</image:loc>
+      <image:title>DECOON Lights Gate Lights Luxury Showroom</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_gte_002.webp</image:loc>
+      <image:title>21382 Gate Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_gte_003.webp</image:loc>
+      <image:title>21270 Gate Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_gte_004.webp</image:loc>
+      <image:title>20869 Gate Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_gte_005.webp</image:loc>
+      <image:title>21486 Gate Light — DECOON Lights</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/?category=Table+Lamps</loc>
-    <lastmod>2026-12-24</lastmod>
+    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/bollards/</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <priority>0.80</priority>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_bld_001.webp</image:loc>
+      <image:title>DECOON Lights Bollards Luxury Showroom</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_bld_002.webp</image:loc>
+      <image:title>C2036 Bollard Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_bld_003.webp</image:loc>
+      <image:title>MY-2039 Bollard Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_bld_004.webp</image:loc>
+      <image:title>C2011 Bollard Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/ai_staged_bld_005.webp</image:loc>
+      <image:title>MY-T4015 SOLAR Bollard Light — DECOON Lights</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/?category=Elevation+Lights</loc>
-    <lastmod>2026-12-26</lastmod>
+    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/outdoor-step-lights/</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/?category=Gate+Lights</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/?category=Bollards</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://rahuljava89.github.io/decoon-lights-catalogue/?category=Outdoor+%26+Step+Lights</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.80</priority>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/xl_001.webp</image:loc>
+      <image:title>DECOON Lights Outdoor &amp; Step Lights Luxury Showroom</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/xl_005.webp</image:loc>
+      <image:title>MYD413/3W Motion Sensor Step Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/xl_006.webp</image:loc>
+      <image:title>MYD408/3W Louver Step Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/xl_007.webp</image:loc>
+      <image:title>MYD415/3W Slit Recessed Step Light — DECOON Lights</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://rahuljava89.github.io/decoon-lights-catalogue/images/xl_008.webp</image:loc>
+      <image:title>MYD406/3W Surface Spotlight — DECOON Lights</image:title>
+    </image:image>
   </url>
 </urlset>
