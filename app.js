@@ -739,7 +739,7 @@
     el.footerCategories.innerHTML = state.categories
       .map(
         (cat) =>
-          `<li><a href="#catalogue" data-footer-cat="${escapeHtml(cat.name)}">${escapeHtml(cat.name)} (${cat.count})</a></li>`
+          `<li><a href="${escapeHtml(cat.slug)}/" data-footer-cat="${escapeHtml(cat.name)}">${escapeHtml(cat.name)} (${cat.count})</a></li>`
       )
       .join("");
   }
