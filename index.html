@@ -241,6 +241,7 @@
           </div>
         </div>
         <a href="#catalogue" class="nav-link">Catalogue</a>
+        <button type="button" class="nav-link nav-calc-trigger" data-open-size-calc="nav">Size Calculator</button>
         <a href="#about-us" class="nav-link">About Us</a>
         <a href="#contact-us" class="nav-link">Contact Us</a>
       </nav>
@@ -307,6 +308,7 @@
           <div class="mobile-collections-submenu open" id="mobileCollectionsSubmenu"></div>
         </div>
         <a href="#catalogue" class="mobile-nav-link">Catalogue</a>
+        <button type="button" class="mobile-nav-link mobile-nav-calc-btn" data-open-size-calc="mobile-nav">Chandelier Size Calculator</button>
         <a href="#about-us" class="mobile-nav-link">About Us</a>
         <a href="#contact-us" class="mobile-nav-link">Contact Us</a>
       </nav>
@@ -425,6 +427,25 @@
             </div>
 
             <div class="filter-compact-actions">
+              <button
+                type="button"
+                class="size-calc-trigger-btn"
+                id="filterSizeCalcBtn"
+                data-open-size-calc="filter-bar"
+                title="Calculate ideal chandelier diameter & drop for your room"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 6H3" />
+                  <path d="M21 18H3" />
+                  <path d="M3 6v12" />
+                  <path d="M21 6v12" />
+                  <path d="M7 6v4" />
+                  <path d="M12 6v6" />
+                  <path d="M17 6v4" />
+                </svg>
+                <span>Size Calculator</span>
+              </button>
+
               <div class="filters-popover-wrap" id="filtersPopoverWrap">
                 <button
                   type="button"
@@ -527,6 +548,24 @@
             </div>
           </div>
           <button type="button" class="btn btn-outline-light similar-banner-clear" id="similarBannerClearBtn">Back to Full Catalogue</button>
+        </div>
+
+        <div class="size-filter-banner" id="sizeFilterBanner" hidden>
+          <div class="size-filter-banner-left">
+            <span class="size-filter-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 6H3M21 18H3M3 6v12M21 6v12M7 6v4M12 6v6M17 6v4" />
+              </svg>
+            </span>
+            <div>
+              <span class="similar-banner-kicker">Room Size Match</span>
+              <p class="similar-banner-title" id="sizeFilterBannerTitle"></p>
+            </div>
+          </div>
+          <div class="size-filter-banner-actions">
+            <button type="button" class="btn btn-outline-dark size-banner-btn" id="sizeFilterEditBtn">Adjust Dimensions</button>
+            <button type="button" class="btn btn-outline-light size-banner-btn" id="sizeFilterClearBtn">Show All Fixtures</button>
+          </div>
         </div>
 
         <div class="active-filters-bar" id="activeFiltersBar" hidden aria-label="Active filters"></div>
@@ -1035,6 +1074,14 @@
           <span class="modal-price-note" id="modalPriceNote"></span>
         </div>
 
+        <button type="button" class="modal-size-check-btn" id="modalSizeCheckBtn" hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 6H3M21 18H3M3 6v12M21 6v12M7 6v4M12 6v6M17 6v4" />
+          </svg>
+          <span>Will this size fit my room?</span>
+          <span class="modal-size-check-arrow" aria-hidden="true">Check Size &rarr;</span>
+        </button>
+
         <div class="modal-variants-section" id="modalVariantsSection" hidden>
           <span class="modal-variants-title">Available Size / Finish Options</span>
           <div class="modal-variants-list" id="modalVariantsList"></div>
@@ -1184,6 +1231,205 @@
         <p class="ai-tip">
           <strong>Tip:</strong> After opening your AI, <strong>upload your space photo</strong> (and attach the downloaded <code>.md</code> file if your AI can't read links) to get exact product recommendations with clickable DECOON Lights links.
         </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Chandelier & Ceiling-Height Size Calculator Modal -->
+  <div class="calc-modal-backdrop" id="sizeCalcModal" role="dialog" aria-modal="true" aria-labelledby="sizeCalcTitle">
+    <div class="calc-modal-dialog">
+      <div class="calc-modal-header">
+        <div>
+          <span class="calc-modal-eyebrow">Interactive Sizing Guide</span>
+          <h2 id="sizeCalcTitle">Chandelier &amp; Ceiling-Height Calculator</h2>
+          <p class="calc-modal-subtitle">
+            Tap a common room preset or adjust your dimensions to get your ideal diameter, hanging drop, and matching DECOON fixtures.
+          </p>
+        </div>
+        <button type="button" class="calc-modal-close" id="sizeCalcCloseBtn" aria-label="Close size calculator">&times;</button>
+      </div>
+
+      <div class="calc-modal-body">
+        <!-- Context Fit-Check Banner (Shown when launched from a Product Detail Modal) -->
+        <div class="calc-fit-banner" id="sizeCalcFitBanner" hidden>
+          <img class="calc-fit-thumb" id="sizeCalcFitImg" src="" alt="" draggable="false" />
+          <div class="calc-fit-content">
+            <div class="calc-fit-top">
+              <span class="calc-fit-model" id="sizeCalcFitModel"></span>
+              <span class="calc-fit-badge" id="sizeCalcFitBadge">Ideal Fit</span>
+            </div>
+            <p class="calc-fit-desc" id="sizeCalcFitDesc"></p>
+          </div>
+          <div class="calc-fit-actions">
+            <button type="button" class="btn btn-gold calc-fit-switch-btn" id="sizeCalcFitSwitchBtn" hidden>Switch Size</button>
+            <button type="button" class="calc-fit-dismiss" id="sizeCalcFitDismissBtn" aria-label="Clear checked fixture" title="Clear checked fixture">&times;</button>
+          </div>
+        </div>
+
+        <!-- Step 1: One-Tap Common Indian Room Presets -->
+        <div class="calc-presets-row">
+          <span class="calc-section-label">Quick Room Presets</span>
+          <div class="calc-preset-chips" id="sizeCalcPresets">
+            <button type="button" class="calc-preset-chip" data-preset="bedroom">Bedroom (12&times;12 &middot; 10ft)</button>
+            <button type="button" class="calc-preset-chip active" data-preset="living">Living Room (14&times;18 &middot; 10ft)</button>
+            <button type="button" class="calc-preset-chip" data-preset="grand">Grand Living (18&times;22 &middot; 12ft)</button>
+            <button type="button" class="calc-preset-chip" data-preset="dining">6&ndash;8 Seater Dining</button>
+            <button type="button" class="calc-preset-chip" data-preset="foyer">Duplex Foyer (18ft)</button>
+            <button type="button" class="calc-preset-chip" data-preset="staircase">Stairwell (22ft)</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Space Type + Unit Toggle -->
+        <div class="calc-toolbar-row">
+          <div class="calc-space-tabs" id="sizeCalcSpaceTabs" role="tablist" aria-label="Choose space type">
+            <button type="button" class="calc-space-tab active" role="tab" aria-selected="true" data-space="living">Living / Bedroom</button>
+            <button type="button" class="calc-space-tab" role="tab" aria-selected="false" data-space="dining">Dining Table</button>
+            <button type="button" class="calc-space-tab" role="tab" aria-selected="false" data-space="foyer">Double-Height Foyer</button>
+            <button type="button" class="calc-space-tab" role="tab" aria-selected="false" data-space="staircase">Staircase</button>
+          </div>
+          <div class="calc-unit-toggle" id="sizeCalcUnitToggle" role="group" aria-label="Measurement unit">
+            <button type="button" class="calc-unit-btn active" data-unit="ft" aria-pressed="true">ft</button>
+            <button type="button" class="calc-unit-btn" data-unit="m" aria-pressed="false">m</button>
+          </div>
+        </div>
+
+        <!-- Main 2-Column Workspace -->
+        <div class="calc-workspace">
+          <!-- Left: Friendly Sliders + +/- Steppers -->
+          <div class="calc-controls-col">
+            <div class="calc-slider-card">
+              <div class="calc-slider-head">
+                <label for="calcLenSlider" id="calcLenLabel">Room Length</label>
+                <div class="calc-stepper">
+                  <button type="button" class="calc-step-btn" data-calc-step="len" data-delta="-1" aria-label="Decrease length">&minus;</button>
+                  <span class="calc-step-val" id="calcLenVal">14 ft</span>
+                  <button type="button" class="calc-step-btn" data-calc-step="len" data-delta="1" aria-label="Increase length">+</button>
+                </div>
+              </div>
+              <input id="calcLenSlider" class="calc-range" type="range" min="8" max="36" step="1" value="14" />
+            </div>
+
+            <div class="calc-slider-card">
+              <div class="calc-slider-head">
+                <label for="calcWidSlider" id="calcWidLabel">Room Width</label>
+                <div class="calc-stepper">
+                  <button type="button" class="calc-step-btn" data-calc-step="wid" data-delta="-1" aria-label="Decrease width">&minus;</button>
+                  <span class="calc-step-val" id="calcWidVal">18 ft</span>
+                  <button type="button" class="calc-step-btn" data-calc-step="wid" data-delta="1" aria-label="Increase width">+</button>
+                </div>
+              </div>
+              <input id="calcWidSlider" class="calc-range" type="range" min="6" max="30" step="1" value="18" />
+            </div>
+
+            <div class="calc-slider-card">
+              <div class="calc-slider-head">
+                <label for="calcHeiSlider" id="calcHeiLabel">Ceiling Height</label>
+                <div class="calc-stepper">
+                  <button type="button" class="calc-step-btn" data-calc-step="hei" data-delta="-1" aria-label="Decrease ceiling height">&minus;</button>
+                  <span class="calc-step-val" id="calcHeiVal">10 ft</span>
+                  <button type="button" class="calc-step-btn" data-calc-step="hei" data-delta="1" aria-label="Increase ceiling height">+</button>
+                </div>
+              </div>
+              <input id="calcHeiSlider" class="calc-range" type="range" min="8" max="30" step="1" value="10" />
+              <p class="calc-slider-hint" id="calcHeiHint">Standard Indian flat: 9.5&ndash;10.5 ft &middot; Duplex / Villa: 16&ndash;24 ft</p>
+            </div>
+
+            <div class="calc-tip-box" id="calcProTip">
+              <strong>Showroom Tip:</strong> Leave at least <strong>7.5 ft</strong> clearance from the floor so the chandelier feels grand without obstructing sightlines.
+            </div>
+          </div>
+
+          <!-- Right: Architectural Proportion Diagram + Output Metrics -->
+          <div class="calc-visual-col">
+            <div class="calc-diagram-card">
+              <svg id="calcRoomSvg" viewBox="0 0 280 182" class="calc-room-svg" role="img" aria-label="Proportional room and chandelier scale diagram">
+                <defs>
+                  <radialGradient id="calcWarmGlow" cx="50%" cy="45%" r="58%">
+                    <stop offset="0%" stop-color="#f3c46b" stop-opacity="0.38" />
+                    <stop offset="65%" stop-color="#cca969" stop-opacity="0.09" />
+                    <stop offset="100%" stop-color="#cca969" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+                <!-- Architectural Room Frame -->
+                <rect x="28" y="16" width="224" height="140" rx="5" fill="#110f0d" stroke="rgba(205,173,114,0.22)" stroke-width="1.2" />
+                <!-- Ceiling Beam -->
+                <line x1="22" y1="16" x2="258" y2="16" stroke="#cca969" stroke-width="2.4" />
+                <!-- Floor Line -->
+                <line x1="22" y1="156" x2="258" y2="156" stroke="rgba(244,239,230,0.28)" stroke-width="1.5" />
+                <!-- Ambient Warm Glow -->
+                <ellipse id="calcSvgGlow" cx="140" cy="60" rx="64" ry="40" fill="url(#calcWarmGlow)" />
+                <!-- Canopy & Stem -->
+                <rect x="133" y="16" width="14" height="4" rx="1" fill="#cca969" />
+                <line id="calcSvgStem" x1="140" y1="20" x2="140" y2="38" stroke="#cca969" stroke-width="1.8" />
+                <!-- Chandelier Silhouette -->
+                <g id="calcSvgFixture">
+                  <rect id="calcSvgTier1" x="108" y="38" width="64" height="11" rx="5.5" fill="#cca969" fill-opacity="0.92" />
+                  <rect id="calcSvgTier2" x="118" y="51" width="44" height="9" rx="4.5" fill="#e5c88f" fill-opacity="0.88" />
+                  <polygon id="calcSvgTier3" points="126,62 154,62 140,75" fill="#f6dda5" fill-opacity="0.88" />
+                </g>
+                <!-- Context Silhouette: Sofa / Dining / Stairs -->
+                <g id="calcSvgSofa" fill="rgba(244,239,230,0.16)">
+                  <rect x="90" y="138" width="100" height="16" rx="3" />
+                  <rect x="85" y="131" width="11" height="23" rx="2" />
+                  <rect x="184" y="131" width="11" height="23" rx="2" />
+                </g>
+                <g id="calcSvgTable" fill="rgba(244,239,230,0.2)" style="display:none;">
+                  <rect x="92" y="128" width="96" height="6" rx="2" />
+                  <rect x="104" y="134" width="5" height="22" />
+                  <rect x="171" y="134" width="5" height="22" />
+                </g>
+                <g id="calcSvgStairs" fill="rgba(244,239,230,0.15)" style="display:none;">
+                  <rect x="34" y="142" width="38" height="14" />
+                  <rect x="34" y="128" width="28" height="14" />
+                  <rect x="34" y="114" width="18" height="14" />
+                  <rect x="208" y="142" width="38" height="14" />
+                  <rect x="218" y="128" width="28" height="14" />
+                  <rect x="228" y="114" width="18" height="14" />
+                </g>
+                <!-- Measurement Callouts -->
+                <text id="calcSvgHeiTxt" x="38" y="88" fill="#a39a8e" font-size="12" font-family="monospace">10 ft</text>
+                <text id="calcSvgClearTxt" x="244" y="118" text-anchor="end" fill="#a39a8e" font-size="11" font-family="monospace">7.5+ ft</text>
+                <text id="calcSvgDiaTxt" x="140" y="173" text-anchor="middle" fill="#dfbf82" font-size="12" font-weight="600">Ideal Ø: 750–900mm</text>
+              </svg>
+            </div>
+
+            <div class="calc-metrics-grid">
+              <div class="calc-metric-box">
+                <span class="calc-metric-label">Ideal Diameter</span>
+                <strong class="calc-metric-val" id="calcOutDia">700&ndash;900mm</strong>
+                <span class="calc-metric-sub" id="calcOutDiaIn">~28&ndash;35 inches</span>
+              </div>
+              <div class="calc-metric-box">
+                <span class="calc-metric-label">Ideal Drop</span>
+                <strong class="calc-metric-val" id="calcOutDrop">350&ndash;600mm</strong>
+                <span class="calc-metric-sub" id="calcOutDropNote">Ceiling to base</span>
+              </div>
+              <div class="calc-metric-box">
+                <span class="calc-metric-label">Best Collection</span>
+                <strong class="calc-metric-val calc-metric-val--sm" id="calcOutCat">Chandeliers</strong>
+                <span class="calc-metric-sub" id="calcOutClear">7.5+ ft clearance</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Top Matching DECOON Fixtures Preview -->
+        <div class="calc-preview-section">
+          <div class="calc-preview-head">
+            <span class="calc-section-label">Top Matching DECOON Fixtures</span>
+            <span class="calc-match-count" id="calcMatchCount">Calculating...</span>
+          </div>
+          <div class="calc-preview-grid" id="calcPreviewGrid"></div>
+        </div>
+      </div>
+
+      <div class="calc-modal-footer">
+        <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp calc-wa-btn" id="calcWhatsappBtn">
+          Confirm Sizing on WhatsApp
+        </a>
+        <button type="button" class="btn btn-gold calc-apply-btn" id="calcApplyBtn">
+          Show Matching Fixtures &rarr;
+        </button>
       </div>
     </div>
   </div>
