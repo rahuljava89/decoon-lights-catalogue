@@ -10,7 +10,14 @@
   const PAGE_SIZE = 36;
   const WHATSAPP_NUMBER = "919814441802";
   const STORAGE_KEY = "decoon_lights_shortlist_v1";
+  const COMPARE_STORAGE_KEY = "decoon_lights_compare_v1";
+  const MAX_COMPARE = 3;
   const BASE_TITLE = "DECOON Lights — Luxury Chandeliers, Wall & Outdoor Lighting Catalogue 2026";
+  const LED_MOOD_META = {
+    warm: { label: "3000K Warm Gold", shortLabel: "Warm Gold" },
+    neutral: { label: "4000K Natural White", shortLabel: "Natural" },
+    cool: { label: "6000K Cool Daylight", shortLabel: "Daylight" },
+  };
 
   const state = {
     brand: null,
@@ -29,6 +36,9 @@
     visibleCount: PAGE_SIZE,
     activeVariantIndex: new Map(),
     shortlist: loadShortlist(),
+    compareIds: loadCompareList(),
+    compareViewIndex: new Map(),
+    ledMood: "warm",
     modalProduct: null,
     modalNavList: [],
     lightboxOpen: false,
@@ -101,6 +111,10 @@
     modalVisual: document.getElementById("modalVisual"),
     modalStage: document.getElementById("modalStage"),
     modalMainImg: document.getElementById("modalMainImg"),
+    modalLedBadge: document.getElementById("modalLedBadge"),
+    modalLedBadgeDot: document.getElementById("modalLedBadgeDot"),
+    modalLedBadgeText: document.getElementById("modalLedBadgeText"),
+    modalLedMoodBar: document.getElementById("modalLedMoodBar"),
     modalPrevBtn: document.getElementById("modalPrevBtn"),
     modalNextBtn: document.getElementById("modalNextBtn"),
     modalNavCounter: document.getElementById("modalNavCounter"),
@@ -115,6 +129,7 @@
     modalSpecsList: document.getElementById("modalSpecsList"),
     modalWhatsappBtn: document.getElementById("modalWhatsappBtn"),
     modalShortlistBtn: document.getElementById("modalShortlistBtn"),
+    modalCompareBtn: document.getElementById("modalCompareBtn"),
     modalCopyBtn: document.getElementById("modalCopyBtn"),
     modalShareBtn: document.getElementById("modalShareBtn"),
     modalSimilarSection: document.getElementById("modalSimilarSection"),
@@ -125,7 +140,20 @@
     lightboxCloseBtn: document.getElementById("lightboxCloseBtn"),
     lightboxStage: document.getElementById("lightboxStage"),
     lightboxImg: document.getElementById("lightboxImg"),
+    lightboxLedMoodBar: document.getElementById("lightboxLedMoodBar"),
     lightboxCaption: document.getElementById("lightboxCaption"),
+
+    compareModal: document.getElementById("compareModal"),
+    compareModalCloseBtn: document.getElementById("compareModalCloseBtn"),
+    compareGrid: document.getElementById("compareGrid"),
+    compareModalClearBtn: document.getElementById("compareModalClearBtn"),
+    compareModalAddMoreBtn: document.getElementById("compareModalAddMoreBtn"),
+    compareWhatsappBtn: document.getElementById("compareWhatsappBtn"),
+    compareTray: document.getElementById("compareTray"),
+    compareTrayCount: document.getElementById("compareTrayCount"),
+    compareTraySlots: document.getElementById("compareTraySlots"),
+    compareTrayClearBtn: document.getElementById("compareTrayClearBtn"),
+    compareTrayOpenBtn: document.getElementById("compareTrayOpenBtn"),
 
     drawer: document.getElementById("shortlistDrawer"),
     drawerCloseBtn: document.getElementById("drawerCloseBtn"),
@@ -220,6 +248,65 @@
     const idx = state.activeVariantIndex.get(product.id) || 0;
     const variants = product.variants || [];
     return variants[idx] || { model: product.model, size: "", color: product.color, price: product.price };
+  }
+
+  function loadCompareList() {
+    try {
+      const raw = localStorage.getItem(COMPARE_STORAGE_KEY);
+      const parsed = JSON.parse(raw || "[]");
+      if (!Array.isArray(parsed)) return [];
+      const unique = [];
+      for (const id of parsed) {
+        if (typeof id === "string" && id && !unique.includes(id)) {
+          unique.push(id);
+        }
+        if (unique.length >= MAX_COMPARE) break;
+      }
+      return unique;
+    } catch {
+      return [];
+    }
+  }
+
+  function saveCompareList() {
+    try {
+      localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(state.compareIds));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }
+
+  function isCompared(productId) {
+    return state.compareIds.includes(productId);
+  }
+
+  function getGalleryViewLabel(src, idx) {
+    const path = String(src || "");
+    if (path.includes("ai_staged_") || path.includes("xl_ai_") || path.includes("cover_")) return "Room View";
+    if (path.includes("ai_detail_")) return "Close-Up";
+    return idx === 0 ? "Primary" : "Studio View";
+  }
+
+  function setLedMood(mood) {
+    const nextMood = LED_MOOD_META[mood] ? mood : "warm";
+    state.ledMood = nextMood;
+    if (el.modalStage) el.modalStage.dataset.ledMood = nextMood;
+    if (el.lightboxStage) el.lightboxStage.dataset.ledMood = nextMood;
+
+    const meta = LED_MOOD_META[nextMood];
+    if (el.modalLedBadgeText) el.modalLedBadgeText.textContent = meta.label;
+    if (el.modalLedBadgeDot) {
+      el.modalLedBadgeDot.className = `led-swatch led-swatch--${nextMood}`;
+    }
+
+    [el.modalLedMoodBar, el.lightboxLedMoodBar].forEach((bar) => {
+      if (!bar) return;
+      bar.querySelectorAll(".led-mood-btn").forEach((btn) => {
+        const isActive = btn.dataset.ledMood === nextMood;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+      });
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -434,13 +521,20 @@
     toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2400);
   }
 
-  function updateBodyScrollLock() {
-    const anyOpen =
+  function isAnyOverlayOpen() {
+    const aiModal = document.getElementById("aiAdvisorModal");
+    return Boolean(
       el.modal.classList.contains("open") ||
-      el.drawer.classList.contains("open") ||
-      (el.mobileNavDrawer && el.mobileNavDrawer.classList.contains("open")) ||
-      state.lightboxOpen;
-    document.body.style.overflow = anyOpen ? "hidden" : "";
+        el.drawer.classList.contains("open") ||
+        (el.compareModal && el.compareModal.classList.contains("open")) ||
+        (el.mobileNavDrawer && el.mobileNavDrawer.classList.contains("open")) ||
+        (aiModal && aiModal.classList.contains("open")) ||
+        state.lightboxOpen
+    );
+  }
+
+  function updateBodyScrollLock() {
+    document.body.style.overflow = isAnyOverlayOpen() ? "hidden" : "";
   }
 
   /* ------------------------------------------------------------------------
@@ -473,6 +567,12 @@
       }));
       state.productsById = new Map(state.products.map((p) => [p.id, p]));
       state.newArrivalProducts = state.products.filter((p) => p.isNew);
+      // Prune any stale saved compare IDs that no longer exist
+      const validCompare = state.compareIds.filter((id) => state.productsById.has(id)).slice(0, MAX_COMPARE);
+      if (validCompare.length !== state.compareIds.length) {
+        state.compareIds = validCompare;
+        saveCompareList();
+      }
 
       const newItems = state.newArrivalProducts;
       const roomViewCount = state.products.filter((p) => p.hasRoomView).length;
@@ -489,6 +589,7 @@
       renderCategoryPills(newItems.length, roomViewCount);
       renderFooterCategories();
       updateShortlistBadge();
+      renderCompareTray();
 
       restoreStateFromUrl(true);
       bindEvents();
@@ -1073,12 +1174,20 @@
         </div>`
       : "";
 
+    const compared = isCompared(p.id);
+
     return `
-      <article class="product-card ${isRefCard ? "is-similar-ref" : ""}" data-id="${escapeHtml(p.id)}">
+      <article class="product-card ${isRefCard ? "is-similar-ref" : ""} ${compared ? "is-compared" : ""}" data-id="${escapeHtml(p.id)}">
         <div class="product-media" data-tone="${escapeHtml(p.tone || "ambient")}" data-open-modal="${escapeHtml(p.id)}">
           <div class="media-badges">
             <div class="badge-stack">${topLeftBadge}</div>
             <div class="media-action-btns">
+              <button type="button" class="compare-icon-btn ${compared ? "compared" : ""}" data-toggle-compare="${escapeHtml(p.id)}" aria-pressed="${compared ? "true" : "false"}" aria-label="${compared ? "Remove from compare" : "Compare fixture"} ${escapeHtml(p.model)}" title="${compared ? "Selected for Compare" : "Compare Fixture (up to 3)"}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="7" height="16" rx="1.5" />
+                  <rect x="14" y="4" width="7" height="16" rx="1.5" />
+                </svg>
+              </button>
               <button type="button" class="similar-icon-btn" data-find-similar="${escapeHtml(p.id)}" aria-label="Find visually similar fixtures to ${escapeHtml(p.model)}" title="Find Similar Designs">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="3" y="3" width="7" height="7" rx="1" />
@@ -1228,15 +1337,14 @@
     el.modalStage.classList.remove("zoomed");
     el.modalMainImg.src = product.image;
     el.modalMainImg.alt = product.name;
+    setLedMood("warm");
 
     const gallery = product.gallery && product.gallery.length > 1 ? product.gallery : [];
     if (gallery.length > 1) {
       el.modalThumbs.hidden = false;
       el.modalThumbs.innerHTML = gallery
         .map((src, idx) => {
-          const isStaged = src.includes("ai_staged_") || src.includes("xl_ai_") || src.includes("cover_");
-          const isDetail = src.includes("ai_detail_");
-          const label = isStaged ? "Room View" : isDetail ? "Close-Up" : idx === 0 ? "Primary" : "Studio View";
+          const label = getGalleryViewLabel(src, idx);
           return `
         <button type="button" class="modal-thumb-btn ${idx === 0 ? "active" : ""}" data-thumb-src="${escapeHtml(src)}" title="${escapeHtml(label)}">
           <img src="${escapeHtml(src)}" alt="${escapeHtml(product.name)} ${escapeHtml(label)}" />
@@ -1328,6 +1436,12 @@
     el.modalWhatsappBtn.href = buildWhatsAppUrl(p, activeV);
     const saved = isShortlisted(p.id, vIdx);
     el.modalShortlistBtn.textContent = saved ? "Remove from Quote List" : "Add to Quote List";
+
+    if (el.modalCompareBtn) {
+      const compared = isCompared(p.id);
+      el.modalCompareBtn.textContent = compared ? "✓ In Compare" : "Compare Fixture";
+      el.modalCompareBtn.classList.toggle("is-active-gold", compared);
+    }
   }
 
   function closeModal(options = {}) {
@@ -1345,6 +1459,7 @@
     el.lightboxImg.src = el.modalMainImg.src;
     el.lightboxImg.alt = el.modalMainImg.alt;
     el.lightboxStage.classList.remove("zoomed");
+    setLedMood(state.ledMood);
     el.lightboxCaption.textContent = `${activeV.model || state.modalProduct.model} — ${state.modalProduct.category} (click image to zoom)`;
     el.lightbox.classList.add("open");
     state.lightboxOpen = true;
@@ -1357,6 +1472,288 @@
     el.lightbox.classList.remove("open");
     el.lightboxStage?.classList.remove("zoomed");
     state.lightboxOpen = false;
+    updateBodyScrollLock();
+  }
+
+  /* ------------------------------------------------------------------------
+     Side-by-Side Fixture Compare (Up to 3 Products + Room/Close-Up Toggle)
+     ------------------------------------------------------------------------ */
+  function getComparedProducts() {
+    return state.compareIds.map((id) => state.productsById.get(id)).filter(Boolean);
+  }
+
+  function toggleCompare(productId) {
+    const product = state.productsById.get(productId);
+    if (!product) return;
+    const idx = state.compareIds.indexOf(productId);
+    if (idx >= 0) {
+      state.compareIds.splice(idx, 1);
+      state.compareViewIndex.delete(productId);
+      showToast(`Removed ${product.model} from Compare`);
+    } else {
+      if (state.compareIds.length >= MAX_COMPARE) {
+        showToast(`You can compare up to ${MAX_COMPARE} fixtures — remove one first.`);
+        return;
+      }
+      state.compareIds.push(productId);
+      showToast(`Added ${product.model} to Compare (${state.compareIds.length}/${MAX_COMPARE})`);
+    }
+    saveCompareList();
+    renderCompareTray();
+    renderProducts();
+    if (state.modalProduct && state.modalProduct.id === productId) {
+      updateModalVariantState();
+    }
+    if (el.compareModal?.classList.contains("open")) {
+      if (state.compareIds.length === 0) {
+        closeCompareModal();
+      } else {
+        renderCompareModal();
+      }
+    }
+  }
+
+  function clearCompare() {
+    if (state.compareIds.length === 0) return;
+    state.compareIds = [];
+    state.compareViewIndex.clear();
+    saveCompareList();
+    renderCompareTray();
+    renderProducts();
+    if (state.modalProduct) updateModalVariantState();
+    if (el.compareModal?.classList.contains("open")) {
+      closeCompareModal();
+    }
+    showToast("Comparison cleared");
+  }
+
+  function renderCompareTray() {
+    if (!el.compareTray || !el.compareTraySlots) return;
+    const products = getComparedProducts();
+    const count = products.length;
+
+    if (count === 0) {
+      el.compareTray.hidden = true;
+      document.body.classList.remove("has-compare-tray");
+      return;
+    }
+
+    el.compareTray.hidden = false;
+    document.body.classList.add("has-compare-tray");
+    if (el.compareTrayCount) el.compareTrayCount.textContent = `${count}/${MAX_COMPARE}`;
+
+    const slotsHtml = products
+      .map(
+        (p) => `
+      <div class="compare-tray-chip" title="${escapeHtml(p.model)} — ${escapeHtml(p.category)}">
+        <img class="compare-tray-thumb" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.model)}" draggable="false" />
+        <span class="compare-tray-chip-model">${escapeHtml(p.model)}</span>
+        <button type="button" class="compare-tray-chip-remove" data-compare-remove="${escapeHtml(p.id)}" aria-label="Remove ${escapeHtml(p.model)} from compare">&times;</button>
+      </div>
+    `
+      )
+      .join("");
+
+    const emptySlotsCount = Math.max(0, MAX_COMPARE - count);
+    const emptyHtml = Array.from({ length: emptySlotsCount })
+      .map(() => `<div class="compare-tray-empty-slot">+ Add fixture</div>`)
+      .join("");
+
+    el.compareTraySlots.innerHTML = slotsHtml + emptyHtml;
+
+    if (el.compareTrayOpenBtn) {
+      el.compareTrayOpenBtn.textContent = count < 2 ? `Compare (${count}/3)` : `Compare Now (${count})`;
+    }
+  }
+
+  function buildCompareWhatsAppUrl(products) {
+    const lines = [
+      "Hello DECOON Lights, I am comparing these fixtures on your online catalogue and would like your expert advice on which fits my space best:",
+      "",
+    ];
+    products.forEach((p, idx) => {
+      const v = getActiveVariant(p);
+      const variants = p.variants || [];
+      const sizeList =
+        variants.length > 1
+          ? variants
+              .map((item) => item.size || item.model)
+              .filter(Boolean)
+              .slice(0, 4)
+              .join(" / ")
+          : v.size || "";
+      const priceText = v.price !== null && v.price !== undefined ? formatINR(v.price) : "Price on Request";
+      lines.push(
+        `${idx + 1}. ${v.model || p.model} — ${p.category}${sizeList ? ` (${sizeList})` : ""} — ${priceText}`
+      );
+    });
+    lines.push("", "Could you suggest which option works best and share availability / best pricing?");
+    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+  }
+
+  function renderCompareModal() {
+    if (!el.compareGrid) return;
+    const products = getComparedProducts();
+    if (products.length === 0) {
+      el.compareGrid.innerHTML = "";
+      return;
+    }
+
+    // Highlight lowest numeric price when 2+ compared fixtures have listed prices
+    const numericPrices = products
+      .map((p) => {
+        const v = getActiveVariant(p);
+        return typeof v.price === "number" && !Number.isNaN(v.price) ? v.price : null;
+      })
+      .filter((val) => val !== null);
+    const minPrice = numericPrices.length >= 2 ? Math.min(...numericPrices) : null;
+    const allPricesEqual = numericPrices.length >= 2 && numericPrices.every((val) => val === minPrice);
+
+    const colsHtml = products
+      .map((p) => {
+        const vIdx = state.activeVariantIndex.get(p.id) || 0;
+        const activeV = getActiveVariant(p);
+        const variants = p.variants || [];
+        const gallery = p.gallery && p.gallery.length > 0 ? p.gallery : [p.image];
+        const savedViewIdx = state.compareViewIndex.get(p.id) || 0;
+        const viewIdx = savedViewIdx >= 0 && savedViewIdx < gallery.length ? savedViewIdx : 0;
+        const activeImgSrc = gallery[viewIdx] || p.image;
+        const saved = isShortlisted(p.id, vIdx);
+
+        const priceVal = activeV.price;
+        const isBestValue =
+          minPrice !== null && !allPricesEqual && typeof priceVal === "number" && priceVal === minPrice;
+
+        let priceRangeText = "";
+        if (variants.length > 1) {
+          const vPrices = variants.map((v) => v.price).filter((x) => typeof x === "number" && !Number.isNaN(x));
+          if (vPrices.length > 1) {
+            const lo = Math.min(...vPrices);
+            const hi = Math.max(...vPrices);
+            if (lo !== hi) {
+              priceRangeText = `Range: ${formatINR(lo)} – ${formatINR(hi)}`;
+            }
+          }
+        }
+
+        const sizeSummary =
+          variants.length > 1
+            ? variants
+                .map((v) => v.size || v.model)
+                .filter(Boolean)
+                .join(", ")
+            : activeV.size || "Standard Showroom Spec";
+
+        const viewPillsHtml =
+          gallery.length > 1
+            ? `<div class="compare-view-pills" role="group" aria-label="Switch image view for ${escapeHtml(p.model)}">
+                ${gallery
+                  .slice(0, 3)
+                  .map((src, idx) => {
+                    const label = getGalleryViewLabel(src, idx);
+                    return `<button type="button" class="compare-view-pill ${idx === viewIdx ? "active" : ""}" data-compare-view-id="${escapeHtml(p.id)}" data-compare-view-idx="${idx}">${escapeHtml(label)}</button>`;
+                  })
+                  .join("")}
+              </div>`
+            : "";
+
+        return `
+          <article class="compare-col" data-compare-col-id="${escapeHtml(p.id)}">
+            <button type="button" class="compare-col-remove" data-compare-remove="${escapeHtml(p.id)}" aria-label="Remove ${escapeHtml(p.model)} from comparison" title="Remove from compare">&times;</button>
+
+            <div class="compare-media" data-tone="${escapeHtml(p.tone || "ambient")}">
+              <img src="${escapeHtml(activeImgSrc)}" alt="${escapeHtml(p.name)} — ${escapeHtml(getGalleryViewLabel(activeImgSrc, viewIdx))}" draggable="false" />
+            </div>
+            ${viewPillsHtml}
+
+            <div class="compare-col-head">
+              <span class="compare-col-cat">${escapeHtml(p.category)}</span>
+              <h3 class="compare-col-title">
+                <button type="button" class="compare-title-link" data-compare-open-detail="${escapeHtml(p.id)}">${escapeHtml(activeV.model || p.model)}</button>
+              </h3>
+              <div class="compare-col-price-row">
+                <span class="compare-col-price ${priceVal === null || priceVal === undefined ? "on-request" : ""}">${formatINR(priceVal)}</span>
+                ${isBestValue ? `<span class="compare-value-badge">Lowest Price</span>` : ""}
+              </div>
+              ${priceRangeText ? `<span class="compare-col-range">${escapeHtml(priceRangeText)}</span>` : ""}
+            </div>
+
+            <dl class="compare-specs">
+              <div class="compare-spec-row">
+                <dt>Collection</dt>
+                <dd>${escapeHtml(p.collection || p.category)}</dd>
+              </div>
+              <div class="compare-spec-row">
+                <dt>Size / Options</dt>
+                <dd>${escapeHtml(sizeSummary)}</dd>
+              </div>
+              <div class="compare-spec-row">
+                <dt>Body Finish</dt>
+                <dd>${escapeHtml(activeV.color || p.color || "Luxury Showroom Finish")}</dd>
+              </div>
+              <div class="compare-spec-row">
+                <dt>Specifications</dt>
+                <dd>${escapeHtml(p.specs || "Architectural LED Fixture")}</dd>
+              </div>
+              <div class="compare-spec-row">
+                <dt>Photos</dt>
+                <dd>${gallery.length} ${gallery.length === 1 ? "View" : "Views"} (${gallery
+                  .slice(0, 3)
+                  .map((s, i) => getGalleryViewLabel(s, i))
+                  .join(" · ")})</dd>
+              </div>
+            </dl>
+
+            <div class="compare-col-actions">
+              <button type="button" class="btn btn-outline-dark compare-quote-btn ${saved ? "is-active-gold" : ""}" data-compare-shortlist="${escapeHtml(p.id)}">
+                ${saved ? "✓ In Quote List" : "Add to Quote List"}
+              </button>
+              <button type="button" class="btn btn-outline-dark" data-compare-open-detail="${escapeHtml(p.id)}">
+                Full Details
+              </button>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+
+    const addSlotHtml =
+      products.length < MAX_COMPARE
+        ? `<div class="compare-col compare-col--empty">
+            <div class="compare-empty-inner">
+              <span class="compare-empty-plus" aria-hidden="true">+</span>
+              <h3>Add ${products.length === 1 ? "2nd" : "3rd"} Fixture</h3>
+              <p>Select up to ${MAX_COMPARE} fixtures from the catalogue to compare room views, dimensions, and pricing side by side.</p>
+              <button type="button" class="btn btn-outline-dark" data-compare-browse="true">Browse Catalogue</button>
+            </div>
+          </div>`
+        : "";
+
+    el.compareGrid.innerHTML = colsHtml + addSlotHtml;
+    if (el.compareWhatsappBtn) {
+      el.compareWhatsappBtn.href = buildCompareWhatsAppUrl(products);
+    }
+  }
+
+  function openCompareModal() {
+    if (!el.compareModal) return;
+    const products = getComparedProducts();
+    if (products.length === 0) {
+      showToast("Select at least 2 fixtures to compare.");
+      return;
+    }
+    if (products.length === 1) {
+      showToast("Tip: Add 1 or 2 more fixtures to compare side by side.");
+    }
+    renderCompareModal();
+    el.compareModal.classList.add("open");
+    updateBodyScrollLock();
+    el.compareModalCloseBtn?.focus();
+  }
+
+  function closeCompareModal() {
+    if (!el.compareModal) return;
+    el.compareModal.classList.remove("open");
     updateBodyScrollLock();
   }
 
@@ -1402,6 +1799,9 @@
     }
     if (el.drawer.classList.contains("open")) {
       renderDrawer();
+    }
+    if (el.compareModal?.classList.contains("open")) {
+      renderCompareModal();
     }
   }
 
@@ -2000,6 +2400,12 @@
 
     // Product grid delegation
     el.productGrid.addEventListener("click", (e) => {
+      const compareBtn = e.target.closest("[data-toggle-compare]");
+      if (compareBtn) {
+        e.stopPropagation();
+        toggleCompare(compareBtn.dataset.toggleCompare);
+        return;
+      }
       const favBtn = e.target.closest("[data-toggle-shortlist]");
       if (favBtn) {
         e.stopPropagation();
@@ -2023,7 +2429,7 @@
       if (openTrigger) openModal(openTrigger.dataset.openModal, { source: "grid" });
     });
 
-    // Modal controls (including Prev/Next & Fullscreen Lightbox)
+    // Modal controls (including Prev/Next, 3-Colour LED Mood Preview & Fullscreen Lightbox)
     el.modalCloseBtn.addEventListener("click", () => closeModal());
     el.modal.addEventListener("click", (e) => {
       if (e.target === el.modal) closeModal();
@@ -2049,6 +2455,15 @@
     el.modalStage.addEventListener("click", (e) => {
       if (e.target.closest("button") || e.target.closest(".modal-stage-controls")) return;
       openFullscreenLightbox();
+    });
+    [el.modalLedMoodBar, el.lightboxLedMoodBar].forEach((bar) => {
+      if (!bar) return;
+      bar.addEventListener("click", (e) => {
+        const btn = e.target.closest(".led-mood-btn[data-led-mood]");
+        if (!btn) return;
+        e.stopPropagation();
+        setLedMood(btn.dataset.ledMood);
+      });
     });
     if (el.lightbox) {
       el.lightboxCloseBtn?.addEventListener("click", closeFullscreenLightbox);
@@ -2077,6 +2492,11 @@
     el.modalShortlistBtn.addEventListener("click", () => {
       if (state.modalProduct) toggleShortlist(state.modalProduct.id);
     });
+    if (el.modalCompareBtn) {
+      el.modalCompareBtn.addEventListener("click", () => {
+        if (state.modalProduct) toggleCompare(state.modalProduct.id);
+      });
+    }
     el.modalCopyBtn.addEventListener("click", async () => {
       if (!state.modalProduct) return;
       const v = getActiveVariant(state.modalProduct);
@@ -2111,6 +2531,59 @@
       });
     }
 
+    // Side-by-Side Compare Tray & Modal Controls
+    if (el.compareTraySlots) {
+      el.compareTraySlots.addEventListener("click", (e) => {
+        const rmBtn = e.target.closest("[data-compare-remove]");
+        if (rmBtn) {
+          e.stopPropagation();
+          toggleCompare(rmBtn.dataset.compareRemove);
+        }
+      });
+    }
+    el.compareTrayClearBtn?.addEventListener("click", clearCompare);
+    el.compareTrayOpenBtn?.addEventListener("click", openCompareModal);
+
+    if (el.compareModal) {
+      el.compareModalCloseBtn?.addEventListener("click", closeCompareModal);
+      el.compareModal.addEventListener("click", (e) => {
+        if (e.target === el.compareModal) closeCompareModal();
+      });
+      el.compareModalClearBtn?.addEventListener("click", clearCompare);
+      el.compareModalAddMoreBtn?.addEventListener("click", closeCompareModal);
+      el.compareGrid?.addEventListener("click", (e) => {
+        const viewBtn = e.target.closest("[data-compare-view-id]");
+        if (viewBtn) {
+          const pid = viewBtn.dataset.compareViewId;
+          const idx = Number(viewBtn.dataset.compareViewIdx) || 0;
+          state.compareViewIndex.set(pid, idx);
+          renderCompareModal();
+          return;
+        }
+        const rmBtn = e.target.closest("[data-compare-remove]");
+        if (rmBtn) {
+          toggleCompare(rmBtn.dataset.compareRemove);
+          return;
+        }
+        const slBtn = e.target.closest("[data-compare-shortlist]");
+        if (slBtn) {
+          toggleShortlist(slBtn.dataset.compareShortlist);
+          return;
+        }
+        const detailBtn = e.target.closest("[data-compare-open-detail]");
+        if (detailBtn) {
+          const pid = detailBtn.dataset.compareOpenDetail;
+          closeCompareModal();
+          openModal(pid, { source: "grid" });
+          return;
+        }
+        const browseBtn = e.target.closest("[data-compare-browse]");
+        if (browseBtn) {
+          closeCompareModal();
+        }
+      });
+    }
+
     // Drawer controls (with quantity stepper & variant-keyed removal)
     el.shortlistToggleBtn.addEventListener("click", openDrawer);
     el.drawerCloseBtn.addEventListener("click", closeDrawer);
@@ -2133,6 +2606,7 @@
       renderDrawer();
       renderProducts();
       if (state.modalProduct) updateModalVariantState();
+      if (el.compareModal?.classList.contains("open")) renderCompareModal();
       showToast("Quote List cleared");
     });
 
@@ -2172,6 +2646,8 @@
       if (e.key === "Escape") {
         if (state.lightboxOpen) {
           closeFullscreenLightbox();
+        } else if (el.compareModal?.classList.contains("open")) {
+          closeCompareModal();
         } else if (el.modal.classList.contains("open")) {
           closeModal();
         } else if (el.drawer.classList.contains("open")) {
@@ -2210,7 +2686,7 @@
     // Image anti-save / anti-copy deterrents (desktop right-click, drag-save & mobile long-press)
     let lastProtectToastAt = 0;
     const PROTECTED_MEDIA_SELECTOR =
-      "img, .product-media, .arrival-media, .collection-card, .modal-stage, .lightbox-stage, .modal-thumb-btn, .modal-similar-card, .drawer-thumb, .hero-media, .about-media-frame, .similar-banner-left";
+      "img, .product-media, .arrival-media, .collection-card, .modal-stage, .lightbox-stage, .modal-thumb-btn, .modal-similar-card, .drawer-thumb, .hero-media, .about-media-frame, .similar-banner-left, .compare-media, .compare-tray-thumb";
 
     document.addEventListener("contextmenu", (e) => {
       if (e.target.closest(PROTECTED_MEDIA_SELECTOR)) {
