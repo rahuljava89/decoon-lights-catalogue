@@ -10,7 +10,28 @@
   const PAGE_SIZE = 36;
   const WHATSAPP_NUMBER = "919814441802";
   const STORAGE_KEY = "decoon_lights_shortlist_v1";
+  const COMPARE_STORAGE_KEY = "decoon_lights_compare_v1";
+  const MAX_COMPARE = 3;
   const BASE_TITLE = "DECOON Lights — Luxury Chandeliers, Wall & Outdoor Lighting Catalogue 2026";
+  const LED_MOOD_META = {
+    warm: { label: "3000K Warm Gold", shortLabel: "Warm Gold" },
+    neutral: { label: "4000K Natural White", shortLabel: "Natural" },
+    cool: { label: "6000K Cool Daylight", shortLabel: "Daylight" },
+  };
+  const SIZEABLE_CATEGORIES = new Set([
+    "Chandeliers",
+    "Double Height Chandeliers",
+    "Long Stair Hangings",
+    "Hanging Lights",
+  ]);
+  const SIZE_CALC_PRESETS = {
+    bedroom: { label: "Bedroom", space: "living", lengthFt: 12, widthFt: 12, heightFt: 10 },
+    living: { label: "Living Room", space: "living", lengthFt: 14, widthFt: 18, heightFt: 10 },
+    grand: { label: "Grand Living", space: "living", lengthFt: 18, widthFt: 22, heightFt: 12 },
+    dining: { label: "6–8 Seater Dining", space: "dining", lengthFt: 14, widthFt: 10, heightFt: 10 },
+    foyer: { label: "Duplex Foyer", space: "foyer", lengthFt: 14, widthFt: 14, heightFt: 18 },
+    staircase: { label: "Staircase Well", space: "staircase", lengthFt: 10, widthFt: 12, heightFt: 22 },
+  };
 
   const state = {
     brand: null,
@@ -25,10 +46,24 @@
     sortBy: "featured",
     searchQuery: "",
     similarToId: null,
+    sizeFilter: null,
+    sizeCalc: {
+      space: "living",
+      unit: "ft",
+      lengthFt: 14,
+      widthFt: 18,
+      heightFt: 10,
+      activePreset: "living",
+      inspectProductId: null,
+      suggestedVariantIdx: null,
+    },
     gridDensity: "4",
     visibleCount: PAGE_SIZE,
     activeVariantIndex: new Map(),
     shortlist: loadShortlist(),
+    compareIds: loadCompareList(),
+    compareViewIndex: new Map(),
+    ledMood: "warm",
     modalProduct: null,
     modalNavList: [],
     lightboxOpen: false,
@@ -84,6 +119,10 @@
     similarBannerImg: document.getElementById("similarBannerImg"),
     similarBannerTitle: document.getElementById("similarBannerTitle"),
     similarBannerClearBtn: document.getElementById("similarBannerClearBtn"),
+    sizeFilterBanner: document.getElementById("sizeFilterBanner"),
+    sizeFilterBannerTitle: document.getElementById("sizeFilterBannerTitle"),
+    sizeFilterEditBtn: document.getElementById("sizeFilterEditBtn"),
+    sizeFilterClearBtn: document.getElementById("sizeFilterClearBtn"),
     activeFiltersBar: document.getElementById("activeFiltersBar"),
     resultsSummary: document.getElementById("resultsSummary"),
     shareFiltersBtn: document.getElementById("shareFiltersBtn"),
@@ -101,6 +140,10 @@
     modalVisual: document.getElementById("modalVisual"),
     modalStage: document.getElementById("modalStage"),
     modalMainImg: document.getElementById("modalMainImg"),
+    modalLedBadge: document.getElementById("modalLedBadge"),
+    modalLedBadgeDot: document.getElementById("modalLedBadgeDot"),
+    modalLedBadgeText: document.getElementById("modalLedBadgeText"),
+    modalLedMoodBar: document.getElementById("modalLedMoodBar"),
     modalPrevBtn: document.getElementById("modalPrevBtn"),
     modalNextBtn: document.getElementById("modalNextBtn"),
     modalNavCounter: document.getElementById("modalNavCounter"),
@@ -110,11 +153,13 @@
     modalTitle: document.getElementById("modalTitle"),
     modalPrice: document.getElementById("modalPrice"),
     modalPriceNote: document.getElementById("modalPriceNote"),
+    modalSizeCheckBtn: document.getElementById("modalSizeCheckBtn"),
     modalVariantsSection: document.getElementById("modalVariantsSection"),
     modalVariantsList: document.getElementById("modalVariantsList"),
     modalSpecsList: document.getElementById("modalSpecsList"),
     modalWhatsappBtn: document.getElementById("modalWhatsappBtn"),
     modalShortlistBtn: document.getElementById("modalShortlistBtn"),
+    modalCompareBtn: document.getElementById("modalCompareBtn"),
     modalCopyBtn: document.getElementById("modalCopyBtn"),
     modalShareBtn: document.getElementById("modalShareBtn"),
     modalSimilarSection: document.getElementById("modalSimilarSection"),
@@ -125,7 +170,65 @@
     lightboxCloseBtn: document.getElementById("lightboxCloseBtn"),
     lightboxStage: document.getElementById("lightboxStage"),
     lightboxImg: document.getElementById("lightboxImg"),
+    lightboxLedMoodBar: document.getElementById("lightboxLedMoodBar"),
     lightboxCaption: document.getElementById("lightboxCaption"),
+
+    sizeCalcModal: document.getElementById("sizeCalcModal"),
+    sizeCalcCloseBtn: document.getElementById("sizeCalcCloseBtn"),
+    sizeCalcFitBanner: document.getElementById("sizeCalcFitBanner"),
+    sizeCalcFitImg: document.getElementById("sizeCalcFitImg"),
+    sizeCalcFitModel: document.getElementById("sizeCalcFitModel"),
+    sizeCalcFitBadge: document.getElementById("sizeCalcFitBadge"),
+    sizeCalcFitDesc: document.getElementById("sizeCalcFitDesc"),
+    sizeCalcFitSwitchBtn: document.getElementById("sizeCalcFitSwitchBtn"),
+    sizeCalcFitDismissBtn: document.getElementById("sizeCalcFitDismissBtn"),
+    sizeCalcPresets: document.getElementById("sizeCalcPresets"),
+    sizeCalcSpaceTabs: document.getElementById("sizeCalcSpaceTabs"),
+    sizeCalcUnitToggle: document.getElementById("sizeCalcUnitToggle"),
+    calcLenLabel: document.getElementById("calcLenLabel"),
+    calcWidLabel: document.getElementById("calcWidLabel"),
+    calcHeiLabel: document.getElementById("calcHeiLabel"),
+    calcLenSlider: document.getElementById("calcLenSlider"),
+    calcWidSlider: document.getElementById("calcWidSlider"),
+    calcHeiSlider: document.getElementById("calcHeiSlider"),
+    calcLenVal: document.getElementById("calcLenVal"),
+    calcWidVal: document.getElementById("calcWidVal"),
+    calcHeiVal: document.getElementById("calcHeiVal"),
+    calcHeiHint: document.getElementById("calcHeiHint"),
+    calcProTip: document.getElementById("calcProTip"),
+    calcSvgGlow: document.getElementById("calcSvgGlow"),
+    calcSvgStem: document.getElementById("calcSvgStem"),
+    calcSvgTier1: document.getElementById("calcSvgTier1"),
+    calcSvgTier2: document.getElementById("calcSvgTier2"),
+    calcSvgTier3: document.getElementById("calcSvgTier3"),
+    calcSvgSofa: document.getElementById("calcSvgSofa"),
+    calcSvgTable: document.getElementById("calcSvgTable"),
+    calcSvgStairs: document.getElementById("calcSvgStairs"),
+    calcSvgHeiTxt: document.getElementById("calcSvgHeiTxt"),
+    calcSvgClearTxt: document.getElementById("calcSvgClearTxt"),
+    calcSvgDiaTxt: document.getElementById("calcSvgDiaTxt"),
+    calcOutDia: document.getElementById("calcOutDia"),
+    calcOutDiaIn: document.getElementById("calcOutDiaIn"),
+    calcOutDrop: document.getElementById("calcOutDrop"),
+    calcOutDropNote: document.getElementById("calcOutDropNote"),
+    calcOutCat: document.getElementById("calcOutCat"),
+    calcOutClear: document.getElementById("calcOutClear"),
+    calcMatchCount: document.getElementById("calcMatchCount"),
+    calcPreviewGrid: document.getElementById("calcPreviewGrid"),
+    calcWhatsappBtn: document.getElementById("calcWhatsappBtn"),
+    calcApplyBtn: document.getElementById("calcApplyBtn"),
+
+    compareModal: document.getElementById("compareModal"),
+    compareModalCloseBtn: document.getElementById("compareModalCloseBtn"),
+    compareGrid: document.getElementById("compareGrid"),
+    compareModalClearBtn: document.getElementById("compareModalClearBtn"),
+    compareModalAddMoreBtn: document.getElementById("compareModalAddMoreBtn"),
+    compareWhatsappBtn: document.getElementById("compareWhatsappBtn"),
+    compareTray: document.getElementById("compareTray"),
+    compareTrayCount: document.getElementById("compareTrayCount"),
+    compareTraySlots: document.getElementById("compareTraySlots"),
+    compareTrayClearBtn: document.getElementById("compareTrayClearBtn"),
+    compareTrayOpenBtn: document.getElementById("compareTrayOpenBtn"),
 
     drawer: document.getElementById("shortlistDrawer"),
     drawerCloseBtn: document.getElementById("drawerCloseBtn"),
@@ -220,6 +323,65 @@
     const idx = state.activeVariantIndex.get(product.id) || 0;
     const variants = product.variants || [];
     return variants[idx] || { model: product.model, size: "", color: product.color, price: product.price };
+  }
+
+  function loadCompareList() {
+    try {
+      const raw = localStorage.getItem(COMPARE_STORAGE_KEY);
+      const parsed = JSON.parse(raw || "[]");
+      if (!Array.isArray(parsed)) return [];
+      const unique = [];
+      for (const id of parsed) {
+        if (typeof id === "string" && id && !unique.includes(id)) {
+          unique.push(id);
+        }
+        if (unique.length >= MAX_COMPARE) break;
+      }
+      return unique;
+    } catch {
+      return [];
+    }
+  }
+
+  function saveCompareList() {
+    try {
+      localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(state.compareIds));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }
+
+  function isCompared(productId) {
+    return state.compareIds.includes(productId);
+  }
+
+  function getGalleryViewLabel(src, idx) {
+    const path = String(src || "");
+    if (path.includes("ai_staged_") || path.includes("xl_ai_") || path.includes("cover_")) return "Room View";
+    if (path.includes("ai_detail_")) return "Close-Up";
+    return idx === 0 ? "Primary" : "Studio View";
+  }
+
+  function setLedMood(mood) {
+    const nextMood = LED_MOOD_META[mood] ? mood : "warm";
+    state.ledMood = nextMood;
+    if (el.modalStage) el.modalStage.dataset.ledMood = nextMood;
+    if (el.lightboxStage) el.lightboxStage.dataset.ledMood = nextMood;
+
+    const meta = LED_MOOD_META[nextMood];
+    if (el.modalLedBadgeText) el.modalLedBadgeText.textContent = meta.label;
+    if (el.modalLedBadgeDot) {
+      el.modalLedBadgeDot.className = `led-swatch led-swatch--${nextMood}`;
+    }
+
+    [el.modalLedMoodBar, el.lightboxLedMoodBar].forEach((bar) => {
+      if (!bar) return;
+      bar.querySelectorAll(".led-mood-btn").forEach((btn) => {
+        const isActive = btn.dataset.ledMood === nextMood;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+      });
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -434,13 +596,100 @@
     toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2400);
   }
 
-  function updateBodyScrollLock() {
-    const anyOpen =
+  function isAnyOverlayOpen() {
+    const aiModal = document.getElementById("aiAdvisorModal");
+    return Boolean(
       el.modal.classList.contains("open") ||
-      el.drawer.classList.contains("open") ||
-      (el.mobileNavDrawer && el.mobileNavDrawer.classList.contains("open")) ||
-      state.lightboxOpen;
-    document.body.style.overflow = anyOpen ? "hidden" : "";
+        el.drawer.classList.contains("open") ||
+        (el.sizeCalcModal && el.sizeCalcModal.classList.contains("open")) ||
+        (el.compareModal && el.compareModal.classList.contains("open")) ||
+        (el.mobileNavDrawer && el.mobileNavDrawer.classList.contains("open")) ||
+        (aiModal && aiModal.classList.contains("open")) ||
+        state.lightboxOpen
+    );
+  }
+
+  function updateBodyScrollLock() {
+    document.body.style.overflow = isAnyOverlayOpen() ? "hidden" : "";
+  }
+
+  /* ------------------------------------------------------------------------
+     Fixture Dimension Parser (Diameter mm & Drop Height mm)
+     ------------------------------------------------------------------------ */
+  function extractDimensionsFromText(text) {
+    const src = String(text || "");
+    const diameters = new Set();
+    let maxDrop = null;
+
+    // 1. Explicit W*H / D*H patterns (e.g. 600*1800, 800×2400, D1000*H2400, 600*H550, 900x2100)
+    const pairRe = /(?:^|[^0-9])(?:D|L)?(\d{3,4})\s*(?:mm)?\s*[*×x]\s*(?:H)?(\d{3,4})(?:mm)?(?=$|[^0-9])/gi;
+    let m;
+    while ((m = pairRe.exec(src)) !== null) {
+      const a = Number(m[1]);
+      const b = Number(m[2]);
+      if (a >= 250 && a <= 1600) diameters.add(a);
+      if (b >= 300 && b <= 3500) {
+        if (maxDrop === null || b > maxDrop) maxDrop = b;
+      }
+    }
+
+    // 2. Explicit H-prefixed height (e.g. H1800, H2400, H550)
+    const hRe = /(?:^|[^A-Za-z0-9])H(\d{3,4})(?:mm)?(?=$|[^0-9])/gi;
+    while ((m = hRe.exec(src)) !== null) {
+      const h = Number(m[1]);
+      if (h >= 300 && h <= 3500) {
+        if (maxDrop === null || h > maxDrop) maxDrop = h;
+      }
+    }
+
+    // 3. Explicit mm or slash diameters (e.g. 400mm, 600MM, CH1192/500, /800, /1000)
+    const mmRe = /(?:^|[^0-9H])(300|350|400|450|500|550|600|650|700|750|800|850|900|950|1000|1100|1200|1400|1500)\s*mm(?=$|[^A-Za-z0-9])/gi;
+    while ((m = mmRe.exec(src)) !== null) {
+      diameters.add(Number(m[1]));
+    }
+
+    const slashRe = /\/(300|350|400|450|500|550|600|650|700|750|800|850|900|950|1000|1100|1200|1400|1500)(?=$|[^0-9])/g;
+    while ((m = slashRe.exec(src)) !== null) {
+      diameters.add(Number(m[1]));
+    }
+
+    // 4. Standalone common chandelier diameter tokens when nothing else parsed
+    if (diameters.size === 0) {
+      const plainRe = /(?:^|[^0-9H*×x])(400|500|600|700|800|900|1000|1200|1400|1500)(?=$|[^0-9])/g;
+      while ((m = plainRe.exec(src)) !== null) {
+        diameters.add(Number(m[1]));
+      }
+    }
+
+    return {
+      diameters: [...diameters].sort((a, b) => a - b),
+      dropHeight: maxDrop,
+    };
+  }
+
+  function extractProductDimensions(p) {
+    const allDias = new Set();
+    let maxDrop = null;
+    const variantDiameters = (p.variants || []).map((v) => {
+      const parsed = extractDimensionsFromText(`${v.size || ""} ${v.model || ""}`);
+      parsed.diameters.forEach((d) => allDias.add(d));
+      if (parsed.dropHeight && (maxDrop === null || parsed.dropHeight > maxDrop)) {
+        maxDrop = parsed.dropHeight;
+      }
+      return parsed.diameters[0] || null;
+    });
+
+    const base = extractDimensionsFromText(`${p.model || ""} ${p.name || ""} ${p.specs || ""}`);
+    base.diameters.forEach((d) => allDias.add(d));
+    if (base.dropHeight && (maxDrop === null || base.dropHeight > maxDrop)) {
+      maxDrop = base.dropHeight;
+    }
+
+    return {
+      _diameters: [...allDias].sort((a, b) => a - b),
+      _dropHeight: maxDrop,
+      _variantDiameters: variantDiameters,
+    };
   }
 
   /* ------------------------------------------------------------------------
@@ -456,6 +705,7 @@
       state.categories = data.categories || [];
       state.products = (data.products || []).map((p, idx) => ({
         ...p,
+        ...extractProductDimensions(p),
         _order: idx,
         _search: [
           p.model,
@@ -473,6 +723,12 @@
       }));
       state.productsById = new Map(state.products.map((p) => [p.id, p]));
       state.newArrivalProducts = state.products.filter((p) => p.isNew);
+      // Prune any stale saved compare IDs that no longer exist
+      const validCompare = state.compareIds.filter((id) => state.productsById.has(id)).slice(0, MAX_COMPARE);
+      if (validCompare.length !== state.compareIds.length) {
+        state.compareIds = validCompare;
+        saveCompareList();
+      }
 
       const newItems = state.newArrivalProducts;
       const roomViewCount = state.products.filter((p) => p.hasRoomView).length;
@@ -489,6 +745,7 @@
       renderCategoryPills(newItems.length, roomViewCount);
       renderFooterCategories();
       updateShortlistBadge();
+      renderCompareTray();
 
       restoreStateFromUrl(true);
       bindEvents();
@@ -792,6 +1049,7 @@
   function selectCategorySmart(categoryName, options = {}) {
     const { scrollToCatalogue = false, urlMode = "push" } = options;
     state.similarToId = null;
+    state.sizeFilter = null;
     state.selectedCategory = categoryName;
 
     // Prevent cross-tab 0-result filter traps by resetting incompatible Finish/Price filters
@@ -831,6 +1089,7 @@
     const ref = state.productsById.get(productId);
     if (!ref) return;
     state.similarToId = productId;
+    state.sizeFilter = null;
     state.selectedCategory = "All";
     state.selectedFinish = "all";
     state.selectedPrice = "all";
@@ -851,10 +1110,482 @@
     applyFilters(true, "push");
   }
 
+  /* ------------------------------------------------------------------------
+     Interactive Chandelier & Ceiling-Height Size Calculator
+     ------------------------------------------------------------------------ */
+  function formatCalcMeasure(ftVal, unit) {
+    if (unit === "m") {
+      return `${(Number(ftVal) * 0.3048).toFixed(1)} m`;
+    }
+    return `${Number(ftVal)} ft`;
+  }
+
+  function computeChandelierSizing(cfg) {
+    const L = Math.max(6, Math.min(40, Number(cfg.lengthFt) || 14));
+    const W = Math.max(6, Math.min(36, Number(cfg.widthFt) || 18));
+    const H = Math.max(8, Math.min(32, Number(cfg.heightFt) || 10));
+    const space = cfg.space || "living";
+
+    let idealMm;
+    if (space === "dining") {
+      // Dining rule: ~55% of dining table/zone width or linear span, constrained 450-1000mm
+      idealMm = Math.round(((Math.min(L, W) * 304.8) * 0.22 + (Math.max(L, W) * 25.4) * 0.4) / 50) * 50;
+      idealMm = Math.max(450, Math.min(1000, idealMm));
+    } else if (space === "staircase") {
+      idealMm = Math.round(((L + W) * 26) / 50) * 50;
+      idealMm = Math.max(500, Math.min(1200, idealMm));
+    } else {
+      // Standard architectural rule: (Length + Width in ft) inches ≈ mm (* 25.4)
+      idealMm = Math.round(((L + W) * 25.4) / 50) * 50;
+      idealMm = Math.max(400, Math.min(1400, idealMm));
+    }
+
+    const minDiaMm = Math.max(400, idealMm - 100);
+    const maxDiaMm = Math.min(1500, idealMm + 100);
+    const minIn = Math.round(minDiaMm / 25.4);
+    const maxIn = Math.round(maxDiaMm / 25.4);
+
+    const isStair = space === "staircase";
+    const isDoubleHeight = space === "foyer" || isStair || H >= 15;
+
+    let dropMinMm, dropMaxMm, dropNote, clearanceText, recCategory, categories, tipHtml, spaceLabel;
+
+    if (isStair) {
+      dropMinMm = Math.max(1500, Math.round(((H - 8) * 304.8 * 0.55) / 100) * 100);
+      dropMaxMm = Math.min(3400, Math.max(dropMinMm + 500, Math.round(((H - 7.5) * 304.8 * 0.8) / 100) * 100));
+      dropNote = "Cascading stairwell drop";
+      clearanceText = "8.0+ ft landing clearance";
+      recCategory = "Long Stair Hangings";
+      categories = ["Long Stair Hangings", "Double Height Chandeliers"];
+      spaceLabel = "Staircase Well";
+      tipHtml = `<strong>Stairwell Tip:</strong> For a <strong>${H} ft</strong> stairwell, cascading multi-tier clusters fill vertical dead space dramatically from both upper and lower landings.`;
+    } else if (isDoubleHeight) {
+      dropMinMm = Math.max(1200, Math.round(((H - 8.5) * 304.8 * 0.55) / 100) * 100);
+      dropMaxMm = Math.min(3200, Math.max(dropMinMm + 500, Math.round(((H - 8) * 304.8 * 0.78) / 100) * 100));
+      dropNote = "Double-height foyer drop";
+      clearanceText = "8.0+ ft floor clearance";
+      recCategory = "Double Height Chandeliers";
+      categories = H <= 16 ? ["Double Height Chandeliers", "Long Stair Hangings", "Chandeliers"] : ["Double Height Chandeliers", "Long Stair Hangings"];
+      spaceLabel = "Double-Height Foyer";
+      tipHtml = `<strong>Duplex Foyer Tip:</strong> Align the bottom of a <strong>${minDiaMm}–${maxDiaMm}mm</strong> jhoomar near the 2nd-floor sightline while keeping at least <strong>8 ft</strong> clearance below.`;
+    } else if (space === "dining") {
+      dropMinMm = Math.max(450, Math.round(((H - 5.5) * 304.8 * 0.45) / 50) * 50);
+      dropMaxMm = Math.min(1000, dropMinMm + 250);
+      dropNote = "Suspend over table center";
+      clearanceText = "30–36 in above table";
+      recCategory = "Hanging Lights & Chandeliers";
+      categories = ["Hanging Lights", "Chandeliers"];
+      spaceLabel = "Dining Table";
+      tipHtml = `<strong>Dining Tip:</strong> Hang the fixture <strong>30–36 inches</strong> above the tabletop so guests have clear eye contact and warm, glare-free dining light.`;
+    } else {
+      dropMinMm = H <= 10 ? 250 : 450;
+      dropMaxMm = H <= 10 ? 550 : Math.min(950, Math.round(((H - 7.5) * 304.8) / 50) * 50);
+      dropNote = H <= 10 ? "Flush / semi-flush profile" : "Ceiling to fixture base";
+      clearanceText = H <= 10 ? "7.2+ ft floor clearance" : "7.5+ ft floor clearance";
+      recCategory = "Chandeliers";
+      categories = ["Chandeliers", "Hanging Lights"];
+      spaceLabel = "Living / Bedroom";
+      tipHtml =
+        H <= 10
+          ? `<strong>Standard Ceiling Tip:</strong> With a <strong>${H} ft</strong> ceiling, choose sleek flush-mount or compact-drop <strong>${minDiaMm}–${maxDiaMm}mm</strong> chandeliers to keep the room airy.`
+          : `<strong>Showroom Tip:</strong> Leave at least <strong>7.5 ft</strong> clearance from the floor so your <strong>${minDiaMm}–${maxDiaMm}mm</strong> centerpiece feels grand and proportionate.`;
+    }
+
+    return {
+      space,
+      spaceLabel,
+      lengthFt: L,
+      widthFt: W,
+      heightFt: H,
+      idealMm,
+      minDiaMm,
+      maxDiaMm,
+      minIn,
+      maxIn,
+      dropMinMm,
+      dropMaxMm,
+      dropNote,
+      clearanceText,
+      recCategory,
+      categories,
+      isDoubleHeight,
+      isStair,
+      tipHtml,
+    };
+  }
+
+  function getSizeMatchedProducts(calc) {
+    const primaryCat = calc.categories[0];
+    const allowedCats = new Set(calc.categories);
+    const scored = [];
+
+    for (const p of state.products) {
+      if (!allowedCats.has(p.category)) continue;
+      const dias = p._diameters || [];
+      const isPrimary = p.category === primaryCat;
+      let tier = 9;
+      let bestDist = 9999;
+
+      if (dias.length > 0) {
+        for (const d of dias) {
+          const dist = Math.abs(d - calc.idealMm);
+          if (dist < bestDist) bestDist = dist;
+          if (d >= calc.minDiaMm && d <= calc.maxDiaMm) {
+            tier = Math.min(tier, isPrimary ? 1 : 2);
+          } else if (d >= calc.minDiaMm - 150 && d <= calc.maxDiaMm + 150) {
+            tier = Math.min(tier, isPrimary ? 3 : 4);
+          }
+        }
+      } else if (isPrimary) {
+        tier = 6;
+      }
+
+      if (tier <= 6) {
+        // Bonus if double-height drop matches ceiling
+        let dropBonus = 0;
+        if (calc.isDoubleHeight && p._dropHeight) {
+          if (p._dropHeight >= calc.dropMinMm - 300 && p._dropHeight <= calc.dropMaxMm + 400) {
+            dropBonus = -120;
+          }
+        }
+        const score = tier * 10000 + bestDist + dropBonus + (p.hasRoomView ? -40 : 0);
+        scored.push({ product: p, tier, score });
+      }
+    }
+
+    scored.sort((a, b) => a.score - b.score || a.product._order - b.product._order);
+
+    // Prefer exact & close diameter matches first; fall back to primary category items if fewer than 12
+    const strongMatches = scored.filter((x) => x.tier <= 4);
+    const finalItems = strongMatches.length >= 12 ? strongMatches : scored;
+    return {
+      products: finalItems.map((x) => x.product),
+      exactCount: scored.filter((x) => x.tier <= 2).length,
+    };
+  }
+
+  function buildSizeCalcWhatsAppUrl(calc) {
+    const unit = state.sizeCalc.unit;
+    const dimStr = `${formatCalcMeasure(calc.lengthFt, unit)} × ${formatCalcMeasure(calc.widthFt, unit)}`;
+    const heiStr = formatCalcMeasure(calc.heightFt, unit);
+    const lines = [
+      "Hello DECOON Lights, I used the Chandelier Size Calculator on your catalogue and would like your expert sizing advice:",
+      "",
+      `• Space Type: ${calc.spaceLabel}`,
+      `• Room Dimensions: ${dimStr}`,
+      `• Ceiling Height: ${heiStr}`,
+      `• Suggested Size: ${calc.minDiaMm}–${calc.maxDiaMm}mm (Drop: ${calc.dropMinMm}–${calc.dropMaxMm}mm)`,
+    ];
+    if (state.sizeCalc.inspectProductId) {
+      const p = state.productsById.get(state.sizeCalc.inspectProductId);
+      if (p) {
+        const v = getActiveVariant(p);
+        lines.push(`• Checking Fixture: ${v.model || p.model} (${p.category})`);
+      }
+    }
+    lines.push("", "Could you recommend the best matching DECOON fixtures and share availability / pricing?");
+    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+  }
+
+  function renderSizeCalcFitBanner(calc) {
+    if (!el.sizeCalcFitBanner) return;
+    const pid = state.sizeCalc.inspectProductId;
+    const p = pid ? state.productsById.get(pid) : null;
+    state.sizeCalc.suggestedVariantIdx = null;
+
+    if (!p) {
+      el.sizeCalcFitBanner.hidden = true;
+      return;
+    }
+
+    el.sizeCalcFitBanner.hidden = false;
+    const vIdx = state.activeVariantIndex.get(p.id) || 0;
+    const activeV = getActiveVariant(p);
+    const vDias = p._variantDiameters || [];
+    const currentDia = vDias[vIdx] || (p._diameters && p._diameters[0]) || null;
+
+    el.sizeCalcFitImg.src = p.image;
+    el.sizeCalcFitImg.alt = p.name;
+    el.sizeCalcFitModel.textContent = `Checking: ${activeV.model || p.model}`;
+    el.sizeCalcFitSwitchBtn.hidden = true;
+
+    let badgeText = "Size Guide";
+    let badgeTone = "ideal";
+    let desc = "";
+
+    // Check if another variant of the same fixture is an even better match
+    let betterVariantIdx = -1;
+    let betterVariantDia = null;
+    let bestDiff = currentDia ? Math.abs(currentDia - calc.idealMm) : 9999;
+    vDias.forEach((d, idx) => {
+      if (!d || idx === vIdx) return;
+      const diff = Math.abs(d - calc.idealMm);
+      if (d >= calc.minDiaMm && d <= calc.maxDiaMm && diff < bestDiff) {
+        bestDiff = diff;
+        betterVariantIdx = idx;
+        betterVariantDia = d;
+      }
+    });
+
+    if (calc.isDoubleHeight && p.category === "Chandeliers" && !p._dropHeight) {
+      badgeText = "Consider Double Height";
+      badgeTone = "warn";
+      const heiArticle = [8, 11, 18].includes(calc.heightFt) ? "an" : "a";
+      desc = `${activeV.model || p.model} is a standard-height chandelier. For ${heiArticle} ${calc.heightFt} ft ceiling, Double Height Chandeliers or Long Stair Hangings fill the vertical space better.`;
+    } else if (!currentDia) {
+      badgeText = calc.categories.includes(p.category) ? "Category Match" : "Ask Specialist";
+      badgeTone = "ideal";
+      desc = `Recommended diameter for your space is ${calc.minDiaMm}–${calc.maxDiaMm}mm. Tap Confirm Sizing on WhatsApp to verify exact dimensions of ${activeV.model || p.model}.`;
+    } else if (currentDia >= calc.minDiaMm && currentDia <= calc.maxDiaMm) {
+      badgeText = "✓ Ideal Fit";
+      badgeTone = "ideal";
+      desc = `${currentDia}mm sits right in the ideal ${calc.minDiaMm}–${calc.maxDiaMm}mm range for your ${calc.lengthFt}×${calc.widthFt} ft space.`;
+    } else if (betterVariantIdx >= 0 && betterVariantDia) {
+      badgeText = `Try ${betterVariantDia}mm Option`;
+      badgeTone = "tip";
+      desc = `Your selected ${currentDia}mm option is ${currentDia < calc.minDiaMm ? "slightly compact" : "larger than average"}, but this fixture is available in ${betterVariantDia}mm — an Ideal Fit!`;
+      state.sizeCalc.suggestedVariantIdx = betterVariantIdx;
+      el.sizeCalcFitSwitchBtn.textContent = `Switch to ${betterVariantDia}mm`;
+      el.sizeCalcFitSwitchBtn.hidden = false;
+    } else if (currentDia < calc.minDiaMm) {
+      badgeText = "Compact Accent";
+      badgeTone = "warn";
+      desc = `${currentDia}mm is smaller than the ideal ${calc.minDiaMm}–${calc.maxDiaMm}mm centerpiece size — best paired in multiples or browse larger matches below.`;
+    } else {
+      badgeText = "Bold Statement";
+      badgeTone = "tip";
+      desc = `${currentDia}mm is larger than the typical ${calc.minDiaMm}–${calc.maxDiaMm}mm range — creates a bold, dramatic focal point if your ceiling area is unobstructed.`;
+    }
+
+    el.sizeCalcFitBadge.textContent = badgeText;
+    el.sizeCalcFitBadge.dataset.tone = badgeTone;
+    el.sizeCalcFitDesc.textContent = desc;
+  }
+
+  function renderSizeCalculator() {
+    if (!el.sizeCalcModal) return;
+    const cfg = state.sizeCalc;
+    const calc = computeChandelierSizing(cfg);
+
+    // Sync labels by space type
+    if (cfg.space === "foyer") {
+      if (el.calcLenLabel) el.calcLenLabel.textContent = "Foyer / Opening Length";
+      if (el.calcWidLabel) el.calcWidLabel.textContent = "Foyer / Opening Width";
+      if (el.calcHeiLabel) el.calcHeiLabel.textContent = "Double-Height Ceiling";
+    } else if (cfg.space === "staircase") {
+      if (el.calcLenLabel) el.calcLenLabel.textContent = "Stairwell Length";
+      if (el.calcWidLabel) el.calcWidLabel.textContent = "Stairwell Width";
+      if (el.calcHeiLabel) el.calcHeiLabel.textContent = "Total Stairwell Height";
+    } else if (cfg.space === "dining") {
+      if (el.calcLenLabel) el.calcLenLabel.textContent = "Dining Area Length";
+      if (el.calcWidLabel) el.calcWidLabel.textContent = "Dining Area Width";
+      if (el.calcHeiLabel) el.calcHeiLabel.textContent = "Ceiling Height";
+    } else {
+      if (el.calcLenLabel) el.calcLenLabel.textContent = "Room Length";
+      if (el.calcWidLabel) el.calcWidLabel.textContent = "Room Width";
+      if (el.calcHeiLabel) el.calcHeiLabel.textContent = "Ceiling Height";
+    }
+
+    // Sync sliders & value readouts
+    if (el.calcLenSlider) el.calcLenSlider.value = String(cfg.lengthFt);
+    if (el.calcWidSlider) el.calcWidSlider.value = String(cfg.widthFt);
+    if (el.calcHeiSlider) el.calcHeiSlider.value = String(cfg.heightFt);
+    if (el.calcLenVal) el.calcLenVal.textContent = formatCalcMeasure(cfg.lengthFt, cfg.unit);
+    if (el.calcWidVal) el.calcWidVal.textContent = formatCalcMeasure(cfg.widthFt, cfg.unit);
+    if (el.calcHeiVal) el.calcHeiVal.textContent = formatCalcMeasure(cfg.heightFt, cfg.unit);
+
+    // Sync tabs, presets & unit buttons
+    el.sizeCalcSpaceTabs?.querySelectorAll(".calc-space-tab").forEach((btn) => {
+      const active = btn.dataset.space === cfg.space;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+    el.sizeCalcPresets?.querySelectorAll(".calc-preset-chip").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.preset === cfg.activePreset);
+    });
+    el.sizeCalcUnitToggle?.querySelectorAll(".calc-unit-btn").forEach((btn) => {
+      const active = btn.dataset.unit === cfg.unit;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+
+    // Update output metric boxes & tip
+    if (el.calcOutDia) el.calcOutDia.textContent = `${calc.minDiaMm}–${calc.maxDiaMm}mm`;
+    if (el.calcOutDiaIn) el.calcOutDiaIn.textContent = `~${calc.minIn}–${calc.maxIn} inches`;
+    if (el.calcOutDrop) el.calcOutDrop.textContent = `${calc.dropMinMm}–${calc.dropMaxMm}mm`;
+    if (el.calcOutDropNote) el.calcOutDropNote.textContent = calc.dropNote;
+    if (el.calcOutCat) el.calcOutCat.textContent = calc.recCategory;
+    if (el.calcOutClear) el.calcOutClear.textContent = calc.clearanceText;
+    if (el.calcProTip) el.calcProTip.innerHTML = calc.tipHtml;
+
+    // Update SVG proportion scale diagram
+    if (el.calcSvgTier1 && el.calcSvgTier2 && el.calcSvgTier3 && el.calcSvgStem && el.calcSvgGlow) {
+      const normW = Math.max(38, Math.min(104, (calc.idealMm / 1350) * 106));
+      const dropPx = calc.isDoubleHeight
+        ? Math.min(82, 38 + (calc.heightFt - 14) * 3.4)
+        : Math.min(40, 18 + (calc.heightFt - 9) * 3.8);
+      const yTop = 20 + Math.max(10, Math.min(28, dropPx * 0.36));
+      const tierH1 = calc.isDoubleHeight ? 13 : 10;
+      const tierH2 = calc.isDoubleHeight ? 16 : 9;
+      const tierH3 = calc.isDoubleHeight ? Math.min(34, dropPx * 0.48) : 12;
+
+      el.calcSvgStem.setAttribute("y2", yTop.toFixed(1));
+      el.calcSvgTier1.setAttribute("x", (140 - normW / 2).toFixed(1));
+      el.calcSvgTier1.setAttribute("y", yTop.toFixed(1));
+      el.calcSvgTier1.setAttribute("width", normW.toFixed(1));
+      el.calcSvgTier1.setAttribute("height", String(tierH1));
+
+      const w2 = normW * 0.68;
+      el.calcSvgTier2.setAttribute("x", (140 - w2 / 2).toFixed(1));
+      el.calcSvgTier2.setAttribute("y", (yTop + tierH1 + 2).toFixed(1));
+      el.calcSvgTier2.setAttribute("width", w2.toFixed(1));
+      el.calcSvgTier2.setAttribute("height", String(tierH2));
+
+      const w3 = normW * 0.44;
+      const y3 = yTop + tierH1 + tierH2 + 4;
+      el.calcSvgTier3.setAttribute(
+        "points",
+        `${(140 - w3 / 2).toFixed(1)},${y3.toFixed(1)} ${(140 + w3 / 2).toFixed(1)},${y3.toFixed(1)} 140,${(y3 + tierH3).toFixed(1)}`
+      );
+
+      el.calcSvgGlow.setAttribute("cy", (yTop + tierH1 + tierH2 * 0.7).toFixed(1));
+      el.calcSvgGlow.setAttribute("rx", (normW * 0.94).toFixed(1));
+      el.calcSvgGlow.setAttribute("ry", (tierH1 + tierH2 + tierH3 + 16).toFixed(1));
+
+      if (el.calcSvgSofa) el.calcSvgSofa.style.display = cfg.space === "living" && !calc.isDoubleHeight ? "" : "none";
+      if (el.calcSvgTable) el.calcSvgTable.style.display = cfg.space === "dining" ? "" : "none";
+      if (el.calcSvgStairs) el.calcSvgStairs.style.display = cfg.space === "staircase" || cfg.space === "foyer" ? "" : "none";
+
+      if (el.calcSvgHeiTxt) el.calcSvgHeiTxt.textContent = formatCalcMeasure(calc.heightFt, cfg.unit);
+      if (el.calcSvgClearTxt) {
+        el.calcSvgClearTxt.textContent = cfg.space === "dining" ? "30–36 in" : calc.isDoubleHeight ? "8.0+ ft" : "7.5+ ft";
+      }
+      if (el.calcSvgDiaTxt) el.calcSvgDiaTxt.textContent = `Ideal Ø: ${calc.minDiaMm}–${calc.maxDiaMm}mm`;
+    }
+
+    // Update Fit-Check Banner if opened from a Product Modal
+    renderSizeCalcFitBanner(calc);
+
+    // Compute real DECOON matching fixtures & render top 3 clickable preview cards
+    const { products: matches, exactCount } = getSizeMatchedProducts(calc);
+    const totalMatches = matches.length;
+
+    if (el.calcMatchCount) {
+      el.calcMatchCount.textContent =
+        exactCount > 0
+          ? `${totalMatches} matching fixtures (${exactCount} exact size)`
+          : `${totalMatches} matching fixtures`;
+    }
+    if (el.calcApplyBtn) {
+      el.calcApplyBtn.textContent = `Show ${totalMatches} Matching Fixtures →`;
+    }
+    if (el.calcWhatsappBtn) {
+      el.calcWhatsappBtn.href = buildSizeCalcWhatsAppUrl(calc);
+    }
+
+    if (el.calcPreviewGrid) {
+      el.calcPreviewGrid.innerHTML = matches
+        .slice(0, 3)
+        .map((p) => {
+          const v = getActiveVariant(p);
+          const diaBadge =
+            p._diameters && p._diameters.length > 0
+              ? p._diameters.length > 1
+                ? `${p._diameters[0]}–${p._diameters[p._diameters.length - 1]}mm`
+                : `${p._diameters[0]}mm`
+              : p.category;
+          return `
+            <button type="button" class="calc-preview-card" data-calc-open-product="${escapeHtml(p.id)}">
+              <div class="calc-preview-thumb" data-tone="${escapeHtml(p.tone || "ambient")}">
+                <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" draggable="false" />
+              </div>
+              <div class="calc-preview-info">
+                <span class="calc-preview-model">${escapeHtml(p.model)}</span>
+                <div class="calc-preview-meta">
+                  <span class="calc-preview-price">${escapeHtml(formatINR(v.price))}</span>
+                  <span class="calc-preview-size-pill">${escapeHtml(diaBadge)}</span>
+                </div>
+              </div>
+            </button>
+          `;
+        })
+        .join("");
+    }
+  }
+
+  function openSizeCalculator(options = {}) {
+    if (!el.sizeCalcModal) return;
+    const { productId = null } = options;
+    if (productId) {
+      state.sizeCalc.inspectProductId = productId;
+      const p = state.productsById.get(productId);
+      if (p) {
+        if (p.category === "Long Stair Hangings" && state.sizeCalc.space !== "staircase") {
+          Object.assign(state.sizeCalc, SIZE_CALC_PRESETS.staircase, { activePreset: "staircase" });
+        } else if (p.category === "Double Height Chandeliers" && state.sizeCalc.heightFt < 15) {
+          Object.assign(state.sizeCalc, SIZE_CALC_PRESETS.foyer, { activePreset: "foyer" });
+        }
+      }
+    } else if (options.clearInspect) {
+      state.sizeCalc.inspectProductId = null;
+    }
+
+    renderSizeCalculator();
+    el.sizeCalcModal.classList.add("open");
+    updateBodyScrollLock();
+    el.sizeCalcCloseBtn?.focus();
+  }
+
+  function closeSizeCalculator() {
+    if (!el.sizeCalcModal) return;
+    el.sizeCalcModal.classList.remove("open");
+    updateBodyScrollLock();
+  }
+
+  function applySizeCalculatorFilter() {
+    const calc = computeChandelierSizing(state.sizeCalc);
+    const { products: matches } = getSizeMatchedProducts(calc);
+    state.sizeFilter = {
+      ...calc,
+      unit: state.sizeCalc.unit,
+      matchIds: new Set(matches.map((p) => p.id)),
+      orderedIds: matches.map((p) => p.id),
+    };
+    state.similarToId = null;
+    state.selectedCategory = "All";
+    state.selectedFinish = "all";
+    state.selectedPrice = "all";
+    state.searchQuery = "";
+    if (el.searchInput) el.searchInput.value = "";
+    if (el.searchClearBtn) el.searchClearBtn.classList.remove("visible");
+    if (el.finishFilter) el.finishFilter.value = "all";
+    if (el.priceFilter) el.priceFilter.value = "all";
+
+    closeSizeCalculator();
+    if (el.modal.classList.contains("open")) {
+      closeModal({ updateUrl: false });
+    }
+    applyFilters(true, "push");
+    document.getElementById("catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    showToast(`Showing ${matches.length} fixtures sized for ${calc.minDiaMm}–${calc.maxDiaMm}mm`);
+  }
+
+  function clearSizeFilter() {
+    if (!state.sizeFilter) return;
+    state.sizeFilter = null;
+    applyFilters(true, "push");
+  }
+
   function renderActiveFilterChips() {
     if (!el.activeFiltersBar) return;
     const chips = [];
 
+    if (state.sizeFilter && !state.similarToId) {
+      chips.push({
+        key: "size",
+        label: `Room Size: ${state.sizeFilter.minDiaMm}–${state.sizeFilter.maxDiaMm}mm (${state.sizeFilter.spaceLabel})`,
+      });
+    }
     if (state.selectedCategory !== "All" && !state.similarToId) {
       chips.push({ key: "category", label: `Category: ${state.selectedCategory}` });
     }
@@ -903,6 +1634,7 @@
 
     let list;
     if (state.similarToId) {
+      if (el.sizeFilterBanner) el.sizeFilterBanner.hidden = true;
       const ref = state.productsById.get(state.similarToId);
       const simList = getSimilarProducts(ref);
       list = ref ? [ref, ...simList] : [];
@@ -912,8 +1644,29 @@
         el.similarBannerImg.alt = ref.name;
         el.similarBannerTitle.textContent = `Showing ${simList.length} designs visually similar to ${ref.model} (${ref.category})`;
       }
+    } else if (state.sizeFilter) {
+      if (el.similarBanner) el.similarBanner.hidden = true;
+      const sf = state.sizeFilter;
+      const baseFiltered = filterProductsForCriteria(
+        state.selectedCategory,
+        state.selectedFinish,
+        state.selectedPrice,
+        state.searchQuery
+      );
+      const allowedByBase = new Set(baseFiltered.map((p) => p.id));
+      list = sf.orderedIds
+        .filter((id) => allowedByBase.has(id))
+        .map((id) => state.productsById.get(id))
+        .filter(Boolean);
+
+      if (el.sizeFilterBanner && el.sizeFilterBannerTitle) {
+        el.sizeFilterBanner.hidden = false;
+        const dimTxt = `${formatCalcMeasure(sf.lengthFt, sf.unit)} × ${formatCalcMeasure(sf.widthFt, sf.unit)} · ${formatCalcMeasure(sf.heightFt, sf.unit)} ceiling`;
+        el.sizeFilterBannerTitle.textContent = `${sf.spaceLabel} (${dimTxt}) — Ideal ${sf.minDiaMm}–${sf.maxDiaMm}mm · Drop ${sf.dropMinMm}–${sf.dropMaxMm}mm (${list.length} matches)`;
+      }
     } else {
       if (el.similarBanner) el.similarBanner.hidden = true;
+      if (el.sizeFilterBanner) el.sizeFilterBanner.hidden = true;
       list = filterProductsForCriteria(
         state.selectedCategory,
         state.selectedFinish,
@@ -1073,12 +1826,20 @@
         </div>`
       : "";
 
+    const compared = isCompared(p.id);
+
     return `
-      <article class="product-card ${isRefCard ? "is-similar-ref" : ""}" data-id="${escapeHtml(p.id)}">
+      <article class="product-card ${isRefCard ? "is-similar-ref" : ""} ${compared ? "is-compared" : ""}" data-id="${escapeHtml(p.id)}">
         <div class="product-media" data-tone="${escapeHtml(p.tone || "ambient")}" data-open-modal="${escapeHtml(p.id)}">
           <div class="media-badges">
             <div class="badge-stack">${topLeftBadge}</div>
             <div class="media-action-btns">
+              <button type="button" class="compare-icon-btn ${compared ? "compared" : ""}" data-toggle-compare="${escapeHtml(p.id)}" aria-pressed="${compared ? "true" : "false"}" aria-label="${compared ? "Remove from compare" : "Compare fixture"} ${escapeHtml(p.model)}" title="${compared ? "Selected for Compare" : "Compare Fixture (up to 3)"}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="7" height="16" rx="1.5" />
+                  <rect x="14" y="4" width="7" height="16" rx="1.5" />
+                </svg>
+              </button>
               <button type="button" class="similar-icon-btn" data-find-similar="${escapeHtml(p.id)}" aria-label="Find visually similar fixtures to ${escapeHtml(p.model)}" title="Find Similar Designs">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="3" y="3" width="7" height="7" rx="1" />
@@ -1130,6 +1891,11 @@
       el.resultsSummary.innerHTML = ref
         ? `Showing <strong>${ref.model}</strong> + <strong>${Math.max(0, total - 1)}</strong> visually similar fixtures`
         : `Showing <strong>${total}</strong> fixtures`;
+    } else if (state.sizeFilter) {
+      el.resultsSummary.innerHTML =
+        total === 0
+          ? "No fixtures matching this room size with current filters."
+          : `Showing <strong>${shown}</strong> of <strong>${total}</strong> fixtures sized for <strong>${state.sizeFilter.minDiaMm}–${state.sizeFilter.maxDiaMm}mm</strong> (${escapeHtml(state.sizeFilter.spaceLabel)})`;
     } else {
       const catLabel = state.selectedCategory === "All" ? "all collections" : state.selectedCategory;
       el.resultsSummary.innerHTML =
@@ -1228,15 +1994,14 @@
     el.modalStage.classList.remove("zoomed");
     el.modalMainImg.src = product.image;
     el.modalMainImg.alt = product.name;
+    setLedMood("warm");
 
     const gallery = product.gallery && product.gallery.length > 1 ? product.gallery : [];
     if (gallery.length > 1) {
       el.modalThumbs.hidden = false;
       el.modalThumbs.innerHTML = gallery
         .map((src, idx) => {
-          const isStaged = src.includes("ai_staged_") || src.includes("xl_ai_") || src.includes("cover_");
-          const isDetail = src.includes("ai_detail_");
-          const label = isStaged ? "Room View" : isDetail ? "Close-Up" : idx === 0 ? "Primary" : "Studio View";
+          const label = getGalleryViewLabel(src, idx);
           return `
         <button type="button" class="modal-thumb-btn ${idx === 0 ? "active" : ""}" data-thumb-src="${escapeHtml(src)}" title="${escapeHtml(label)}">
           <img src="${escapeHtml(src)}" alt="${escapeHtml(product.name)} ${escapeHtml(label)}" />
@@ -1328,6 +2093,16 @@
     el.modalWhatsappBtn.href = buildWhatsAppUrl(p, activeV);
     const saved = isShortlisted(p.id, vIdx);
     el.modalShortlistBtn.textContent = saved ? "Remove from Quote List" : "Add to Quote List";
+
+    if (el.modalCompareBtn) {
+      const compared = isCompared(p.id);
+      el.modalCompareBtn.textContent = compared ? "✓ In Compare" : "Compare Fixture";
+      el.modalCompareBtn.classList.toggle("is-active-gold", compared);
+    }
+
+    if (el.modalSizeCheckBtn) {
+      el.modalSizeCheckBtn.hidden = !SIZEABLE_CATEGORIES.has(p.category);
+    }
   }
 
   function closeModal(options = {}) {
@@ -1345,6 +2120,7 @@
     el.lightboxImg.src = el.modalMainImg.src;
     el.lightboxImg.alt = el.modalMainImg.alt;
     el.lightboxStage.classList.remove("zoomed");
+    setLedMood(state.ledMood);
     el.lightboxCaption.textContent = `${activeV.model || state.modalProduct.model} — ${state.modalProduct.category} (click image to zoom)`;
     el.lightbox.classList.add("open");
     state.lightboxOpen = true;
@@ -1357,6 +2133,288 @@
     el.lightbox.classList.remove("open");
     el.lightboxStage?.classList.remove("zoomed");
     state.lightboxOpen = false;
+    updateBodyScrollLock();
+  }
+
+  /* ------------------------------------------------------------------------
+     Side-by-Side Fixture Compare (Up to 3 Products + Room/Close-Up Toggle)
+     ------------------------------------------------------------------------ */
+  function getComparedProducts() {
+    return state.compareIds.map((id) => state.productsById.get(id)).filter(Boolean);
+  }
+
+  function toggleCompare(productId) {
+    const product = state.productsById.get(productId);
+    if (!product) return;
+    const idx = state.compareIds.indexOf(productId);
+    if (idx >= 0) {
+      state.compareIds.splice(idx, 1);
+      state.compareViewIndex.delete(productId);
+      showToast(`Removed ${product.model} from Compare`);
+    } else {
+      if (state.compareIds.length >= MAX_COMPARE) {
+        showToast(`You can compare up to ${MAX_COMPARE} fixtures — remove one first.`);
+        return;
+      }
+      state.compareIds.push(productId);
+      showToast(`Added ${product.model} to Compare (${state.compareIds.length}/${MAX_COMPARE})`);
+    }
+    saveCompareList();
+    renderCompareTray();
+    renderProducts();
+    if (state.modalProduct && state.modalProduct.id === productId) {
+      updateModalVariantState();
+    }
+    if (el.compareModal?.classList.contains("open")) {
+      if (state.compareIds.length === 0) {
+        closeCompareModal();
+      } else {
+        renderCompareModal();
+      }
+    }
+  }
+
+  function clearCompare() {
+    if (state.compareIds.length === 0) return;
+    state.compareIds = [];
+    state.compareViewIndex.clear();
+    saveCompareList();
+    renderCompareTray();
+    renderProducts();
+    if (state.modalProduct) updateModalVariantState();
+    if (el.compareModal?.classList.contains("open")) {
+      closeCompareModal();
+    }
+    showToast("Comparison cleared");
+  }
+
+  function renderCompareTray() {
+    if (!el.compareTray || !el.compareTraySlots) return;
+    const products = getComparedProducts();
+    const count = products.length;
+
+    if (count === 0) {
+      el.compareTray.hidden = true;
+      document.body.classList.remove("has-compare-tray");
+      return;
+    }
+
+    el.compareTray.hidden = false;
+    document.body.classList.add("has-compare-tray");
+    if (el.compareTrayCount) el.compareTrayCount.textContent = `${count}/${MAX_COMPARE}`;
+
+    const slotsHtml = products
+      .map(
+        (p) => `
+      <div class="compare-tray-chip" title="${escapeHtml(p.model)} — ${escapeHtml(p.category)}">
+        <img class="compare-tray-thumb" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.model)}" draggable="false" />
+        <span class="compare-tray-chip-model">${escapeHtml(p.model)}</span>
+        <button type="button" class="compare-tray-chip-remove" data-compare-remove="${escapeHtml(p.id)}" aria-label="Remove ${escapeHtml(p.model)} from compare">&times;</button>
+      </div>
+    `
+      )
+      .join("");
+
+    const emptySlotsCount = Math.max(0, MAX_COMPARE - count);
+    const emptyHtml = Array.from({ length: emptySlotsCount })
+      .map(() => `<div class="compare-tray-empty-slot">+ Add fixture</div>`)
+      .join("");
+
+    el.compareTraySlots.innerHTML = slotsHtml + emptyHtml;
+
+    if (el.compareTrayOpenBtn) {
+      el.compareTrayOpenBtn.textContent = count < 2 ? `Compare (${count}/3)` : `Compare Now (${count})`;
+    }
+  }
+
+  function buildCompareWhatsAppUrl(products) {
+    const lines = [
+      "Hello DECOON Lights, I am comparing these fixtures on your online catalogue and would like your expert advice on which fits my space best:",
+      "",
+    ];
+    products.forEach((p, idx) => {
+      const v = getActiveVariant(p);
+      const variants = p.variants || [];
+      const sizeList =
+        variants.length > 1
+          ? variants
+              .map((item) => item.size || item.model)
+              .filter(Boolean)
+              .slice(0, 4)
+              .join(" / ")
+          : v.size || "";
+      const priceText = v.price !== null && v.price !== undefined ? formatINR(v.price) : "Price on Request";
+      lines.push(
+        `${idx + 1}. ${v.model || p.model} — ${p.category}${sizeList ? ` (${sizeList})` : ""} — ${priceText}`
+      );
+    });
+    lines.push("", "Could you suggest which option works best and share availability / best pricing?");
+    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+  }
+
+  function renderCompareModal() {
+    if (!el.compareGrid) return;
+    const products = getComparedProducts();
+    if (products.length === 0) {
+      el.compareGrid.innerHTML = "";
+      return;
+    }
+
+    // Highlight lowest numeric price when 2+ compared fixtures have listed prices
+    const numericPrices = products
+      .map((p) => {
+        const v = getActiveVariant(p);
+        return typeof v.price === "number" && !Number.isNaN(v.price) ? v.price : null;
+      })
+      .filter((val) => val !== null);
+    const minPrice = numericPrices.length >= 2 ? Math.min(...numericPrices) : null;
+    const allPricesEqual = numericPrices.length >= 2 && numericPrices.every((val) => val === minPrice);
+
+    const colsHtml = products
+      .map((p) => {
+        const vIdx = state.activeVariantIndex.get(p.id) || 0;
+        const activeV = getActiveVariant(p);
+        const variants = p.variants || [];
+        const gallery = p.gallery && p.gallery.length > 0 ? p.gallery : [p.image];
+        const savedViewIdx = state.compareViewIndex.get(p.id) || 0;
+        const viewIdx = savedViewIdx >= 0 && savedViewIdx < gallery.length ? savedViewIdx : 0;
+        const activeImgSrc = gallery[viewIdx] || p.image;
+        const saved = isShortlisted(p.id, vIdx);
+
+        const priceVal = activeV.price;
+        const isBestValue =
+          minPrice !== null && !allPricesEqual && typeof priceVal === "number" && priceVal === minPrice;
+
+        let priceRangeText = "";
+        if (variants.length > 1) {
+          const vPrices = variants.map((v) => v.price).filter((x) => typeof x === "number" && !Number.isNaN(x));
+          if (vPrices.length > 1) {
+            const lo = Math.min(...vPrices);
+            const hi = Math.max(...vPrices);
+            if (lo !== hi) {
+              priceRangeText = `Range: ${formatINR(lo)} – ${formatINR(hi)}`;
+            }
+          }
+        }
+
+        const sizeSummary =
+          variants.length > 1
+            ? variants
+                .map((v) => v.size || v.model)
+                .filter(Boolean)
+                .join(", ")
+            : activeV.size || "Standard Showroom Spec";
+
+        const viewPillsHtml =
+          gallery.length > 1
+            ? `<div class="compare-view-pills" role="group" aria-label="Switch image view for ${escapeHtml(p.model)}">
+                ${gallery
+                  .slice(0, 3)
+                  .map((src, idx) => {
+                    const label = getGalleryViewLabel(src, idx);
+                    return `<button type="button" class="compare-view-pill ${idx === viewIdx ? "active" : ""}" data-compare-view-id="${escapeHtml(p.id)}" data-compare-view-idx="${idx}">${escapeHtml(label)}</button>`;
+                  })
+                  .join("")}
+              </div>`
+            : "";
+
+        return `
+          <article class="compare-col" data-compare-col-id="${escapeHtml(p.id)}">
+            <button type="button" class="compare-col-remove" data-compare-remove="${escapeHtml(p.id)}" aria-label="Remove ${escapeHtml(p.model)} from comparison" title="Remove from compare">&times;</button>
+
+            <div class="compare-media" data-tone="${escapeHtml(p.tone || "ambient")}">
+              <img src="${escapeHtml(activeImgSrc)}" alt="${escapeHtml(p.name)} — ${escapeHtml(getGalleryViewLabel(activeImgSrc, viewIdx))}" draggable="false" />
+            </div>
+            ${viewPillsHtml}
+
+            <div class="compare-col-head">
+              <span class="compare-col-cat">${escapeHtml(p.category)}</span>
+              <h3 class="compare-col-title">
+                <button type="button" class="compare-title-link" data-compare-open-detail="${escapeHtml(p.id)}">${escapeHtml(activeV.model || p.model)}</button>
+              </h3>
+              <div class="compare-col-price-row">
+                <span class="compare-col-price ${priceVal === null || priceVal === undefined ? "on-request" : ""}">${formatINR(priceVal)}</span>
+                ${isBestValue ? `<span class="compare-value-badge">Lowest Price</span>` : ""}
+              </div>
+              ${priceRangeText ? `<span class="compare-col-range">${escapeHtml(priceRangeText)}</span>` : ""}
+            </div>
+
+            <dl class="compare-specs">
+              <div class="compare-spec-row">
+                <dt>Collection</dt>
+                <dd>${escapeHtml(p.collection || p.category)}</dd>
+              </div>
+              <div class="compare-spec-row">
+                <dt>Size / Options</dt>
+                <dd>${escapeHtml(sizeSummary)}</dd>
+              </div>
+              <div class="compare-spec-row">
+                <dt>Body Finish</dt>
+                <dd>${escapeHtml(activeV.color || p.color || "Luxury Showroom Finish")}</dd>
+              </div>
+              <div class="compare-spec-row">
+                <dt>Specifications</dt>
+                <dd>${escapeHtml(p.specs || "Architectural LED Fixture")}</dd>
+              </div>
+              <div class="compare-spec-row">
+                <dt>Photos</dt>
+                <dd>${gallery.length} ${gallery.length === 1 ? "View" : "Views"} (${gallery
+                  .slice(0, 3)
+                  .map((s, i) => getGalleryViewLabel(s, i))
+                  .join(" · ")})</dd>
+              </div>
+            </dl>
+
+            <div class="compare-col-actions">
+              <button type="button" class="btn btn-outline-dark compare-quote-btn ${saved ? "is-active-gold" : ""}" data-compare-shortlist="${escapeHtml(p.id)}">
+                ${saved ? "✓ In Quote List" : "Add to Quote List"}
+              </button>
+              <button type="button" class="btn btn-outline-dark" data-compare-open-detail="${escapeHtml(p.id)}">
+                Full Details
+              </button>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+
+    const addSlotHtml =
+      products.length < MAX_COMPARE
+        ? `<div class="compare-col compare-col--empty">
+            <div class="compare-empty-inner">
+              <span class="compare-empty-plus" aria-hidden="true">+</span>
+              <h3>Add ${products.length === 1 ? "2nd" : "3rd"} Fixture</h3>
+              <p>Select up to ${MAX_COMPARE} fixtures from the catalogue to compare room views, dimensions, and pricing side by side.</p>
+              <button type="button" class="btn btn-outline-dark" data-compare-browse="true">Browse Catalogue</button>
+            </div>
+          </div>`
+        : "";
+
+    el.compareGrid.innerHTML = colsHtml + addSlotHtml;
+    if (el.compareWhatsappBtn) {
+      el.compareWhatsappBtn.href = buildCompareWhatsAppUrl(products);
+    }
+  }
+
+  function openCompareModal() {
+    if (!el.compareModal) return;
+    const products = getComparedProducts();
+    if (products.length === 0) {
+      showToast("Select at least 2 fixtures to compare.");
+      return;
+    }
+    if (products.length === 1) {
+      showToast("Tip: Add 1 or 2 more fixtures to compare side by side.");
+    }
+    renderCompareModal();
+    el.compareModal.classList.add("open");
+    updateBodyScrollLock();
+    el.compareModalCloseBtn?.focus();
+  }
+
+  function closeCompareModal() {
+    if (!el.compareModal) return;
+    el.compareModal.classList.remove("open");
     updateBodyScrollLock();
   }
 
@@ -1402,6 +2460,9 @@
     }
     if (el.drawer.classList.contains("open")) {
       renderDrawer();
+    }
+    if (el.compareModal?.classList.contains("open")) {
+      renderCompareModal();
     }
   }
 
@@ -1646,6 +2707,7 @@
 
   function resetAllFilters() {
     state.similarToId = null;
+    state.sizeFilter = null;
     state.selectedCategory = "All";
     state.selectedFinish = "all";
     state.selectedPrice = "all";
@@ -1872,6 +2934,7 @@
           resetAllFilters();
           return;
         }
+        if (key === "size") state.sizeFilter = null;
         if (key === "category") state.selectedCategory = "All";
         if (key === "finish") {
           state.selectedFinish = "all";
@@ -2000,6 +3063,12 @@
 
     // Product grid delegation
     el.productGrid.addEventListener("click", (e) => {
+      const compareBtn = e.target.closest("[data-toggle-compare]");
+      if (compareBtn) {
+        e.stopPropagation();
+        toggleCompare(compareBtn.dataset.toggleCompare);
+        return;
+      }
       const favBtn = e.target.closest("[data-toggle-shortlist]");
       if (favBtn) {
         e.stopPropagation();
@@ -2023,7 +3092,7 @@
       if (openTrigger) openModal(openTrigger.dataset.openModal, { source: "grid" });
     });
 
-    // Modal controls (including Prev/Next & Fullscreen Lightbox)
+    // Modal controls (including Prev/Next, 3-Colour LED Mood Preview & Fullscreen Lightbox)
     el.modalCloseBtn.addEventListener("click", () => closeModal());
     el.modal.addEventListener("click", (e) => {
       if (e.target === el.modal) closeModal();
@@ -2049,6 +3118,15 @@
     el.modalStage.addEventListener("click", (e) => {
       if (e.target.closest("button") || e.target.closest(".modal-stage-controls")) return;
       openFullscreenLightbox();
+    });
+    [el.modalLedMoodBar, el.lightboxLedMoodBar].forEach((bar) => {
+      if (!bar) return;
+      bar.addEventListener("click", (e) => {
+        const btn = e.target.closest(".led-mood-btn[data-led-mood]");
+        if (!btn) return;
+        e.stopPropagation();
+        setLedMood(btn.dataset.ledMood);
+      });
     });
     if (el.lightbox) {
       el.lightboxCloseBtn?.addEventListener("click", closeFullscreenLightbox);
@@ -2077,6 +3155,11 @@
     el.modalShortlistBtn.addEventListener("click", () => {
       if (state.modalProduct) toggleShortlist(state.modalProduct.id);
     });
+    if (el.modalCompareBtn) {
+      el.modalCompareBtn.addEventListener("click", () => {
+        if (state.modalProduct) toggleCompare(state.modalProduct.id);
+      });
+    }
     el.modalCopyBtn.addEventListener("click", async () => {
       if (!state.modalProduct) return;
       const v = getActiveVariant(state.modalProduct);
@@ -2111,6 +3194,184 @@
       });
     }
 
+    // Interactive Chandelier & Ceiling-Height Size Calculator Controls
+    document.querySelectorAll("[data-open-size-calc]").forEach((trigger) => {
+      trigger.addEventListener("click", () => {
+        if (el.mobileNavDrawer?.classList.contains("open")) {
+          closeMobileNav();
+        }
+        openSizeCalculator({ clearInspect: true });
+      });
+    });
+
+    if (el.modalSizeCheckBtn) {
+      el.modalSizeCheckBtn.addEventListener("click", () => {
+        if (!state.modalProduct) return;
+        openSizeCalculator({ productId: state.modalProduct.id });
+      });
+    }
+
+    el.sizeFilterEditBtn?.addEventListener("click", () => openSizeCalculator({ clearInspect: true }));
+    el.sizeFilterClearBtn?.addEventListener("click", clearSizeFilter);
+
+    if (el.sizeCalcModal) {
+      el.sizeCalcCloseBtn?.addEventListener("click", closeSizeCalculator);
+      el.sizeCalcModal.addEventListener("click", (e) => {
+        if (e.target === el.sizeCalcModal) closeSizeCalculator();
+      });
+
+      el.sizeCalcPresets?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-preset]");
+        if (!btn) return;
+        const preset = SIZE_CALC_PRESETS[btn.dataset.preset];
+        if (!preset) return;
+        state.sizeCalc.space = preset.space;
+        state.sizeCalc.lengthFt = preset.lengthFt;
+        state.sizeCalc.widthFt = preset.widthFt;
+        state.sizeCalc.heightFt = preset.heightFt;
+        state.sizeCalc.activePreset = btn.dataset.preset;
+        renderSizeCalculator();
+      });
+
+      el.sizeCalcSpaceTabs?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-space]");
+        if (!btn) return;
+        const nextSpace = btn.dataset.space;
+        state.sizeCalc.space = nextSpace;
+        state.sizeCalc.activePreset = null;
+        if (nextSpace === "foyer" && state.sizeCalc.heightFt < 16) {
+          state.sizeCalc.heightFt = 18;
+        } else if (nextSpace === "staircase" && state.sizeCalc.heightFt < 18) {
+          state.sizeCalc.heightFt = 22;
+        } else if ((nextSpace === "living" || nextSpace === "dining") && state.sizeCalc.heightFt > 14) {
+          state.sizeCalc.heightFt = 10;
+        }
+        renderSizeCalculator();
+      });
+
+      el.sizeCalcUnitToggle?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-unit]");
+        if (!btn) return;
+        state.sizeCalc.unit = btn.dataset.unit === "m" ? "m" : "ft";
+        renderSizeCalculator();
+      });
+
+      el.calcLenSlider?.addEventListener("input", () => {
+        state.sizeCalc.lengthFt = Number(el.calcLenSlider.value);
+        state.sizeCalc.activePreset = null;
+        renderSizeCalculator();
+      });
+      el.calcWidSlider?.addEventListener("input", () => {
+        state.sizeCalc.widthFt = Number(el.calcWidSlider.value);
+        state.sizeCalc.activePreset = null;
+        renderSizeCalculator();
+      });
+      el.calcHeiSlider?.addEventListener("input", () => {
+        state.sizeCalc.heightFt = Number(el.calcHeiSlider.value);
+        state.sizeCalc.activePreset = null;
+        renderSizeCalculator();
+      });
+
+      el.sizeCalcModal.addEventListener("click", (e) => {
+        const stepBtn = e.target.closest("[data-calc-step]");
+        if (!stepBtn) return;
+        const field = stepBtn.dataset.calcStep;
+        const delta = Number(stepBtn.dataset.delta) || 0;
+        if (field === "len") {
+          state.sizeCalc.lengthFt = Math.max(8, Math.min(36, state.sizeCalc.lengthFt + delta));
+        } else if (field === "wid") {
+          state.sizeCalc.widthFt = Math.max(6, Math.min(30, state.sizeCalc.widthFt + delta));
+        } else if (field === "hei") {
+          state.sizeCalc.heightFt = Math.max(8, Math.min(30, state.sizeCalc.heightFt + delta));
+        }
+        state.sizeCalc.activePreset = null;
+        renderSizeCalculator();
+      });
+
+      el.sizeCalcFitDismissBtn?.addEventListener("click", () => {
+        state.sizeCalc.inspectProductId = null;
+        renderSizeCalculator();
+      });
+
+      el.sizeCalcFitSwitchBtn?.addEventListener("click", () => {
+        const pid = state.sizeCalc.inspectProductId;
+        const vIdx = state.sizeCalc.suggestedVariantIdx;
+        if (!pid || vIdx === null || vIdx === undefined) return;
+        state.activeVariantIndex.set(pid, vIdx);
+        if (state.modalProduct && state.modalProduct.id === pid) {
+          updateModalVariantState();
+        }
+        renderProducts();
+        closeSizeCalculator();
+        const p = state.productsById.get(pid);
+        const v = p?.variants?.[vIdx];
+        showToast(`Switched to ${v?.size || v?.model || "recommended size"}`);
+      });
+
+      el.calcPreviewGrid?.addEventListener("click", (e) => {
+        const card = e.target.closest("[data-calc-open-product]");
+        if (!card) return;
+        const pid = card.dataset.calcOpenProduct;
+        closeSizeCalculator();
+        openModal(pid, { source: "grid" });
+      });
+
+      el.calcApplyBtn?.addEventListener("click", applySizeCalculatorFilter);
+    }
+
+    // Side-by-Side Compare Tray & Modal Controls
+    if (el.compareTraySlots) {
+      el.compareTraySlots.addEventListener("click", (e) => {
+        const rmBtn = e.target.closest("[data-compare-remove]");
+        if (rmBtn) {
+          e.stopPropagation();
+          toggleCompare(rmBtn.dataset.compareRemove);
+        }
+      });
+    }
+    el.compareTrayClearBtn?.addEventListener("click", clearCompare);
+    el.compareTrayOpenBtn?.addEventListener("click", openCompareModal);
+
+    if (el.compareModal) {
+      el.compareModalCloseBtn?.addEventListener("click", closeCompareModal);
+      el.compareModal.addEventListener("click", (e) => {
+        if (e.target === el.compareModal) closeCompareModal();
+      });
+      el.compareModalClearBtn?.addEventListener("click", clearCompare);
+      el.compareModalAddMoreBtn?.addEventListener("click", closeCompareModal);
+      el.compareGrid?.addEventListener("click", (e) => {
+        const viewBtn = e.target.closest("[data-compare-view-id]");
+        if (viewBtn) {
+          const pid = viewBtn.dataset.compareViewId;
+          const idx = Number(viewBtn.dataset.compareViewIdx) || 0;
+          state.compareViewIndex.set(pid, idx);
+          renderCompareModal();
+          return;
+        }
+        const rmBtn = e.target.closest("[data-compare-remove]");
+        if (rmBtn) {
+          toggleCompare(rmBtn.dataset.compareRemove);
+          return;
+        }
+        const slBtn = e.target.closest("[data-compare-shortlist]");
+        if (slBtn) {
+          toggleShortlist(slBtn.dataset.compareShortlist);
+          return;
+        }
+        const detailBtn = e.target.closest("[data-compare-open-detail]");
+        if (detailBtn) {
+          const pid = detailBtn.dataset.compareOpenDetail;
+          closeCompareModal();
+          openModal(pid, { source: "grid" });
+          return;
+        }
+        const browseBtn = e.target.closest("[data-compare-browse]");
+        if (browseBtn) {
+          closeCompareModal();
+        }
+      });
+    }
+
     // Drawer controls (with quantity stepper & variant-keyed removal)
     el.shortlistToggleBtn.addEventListener("click", openDrawer);
     el.drawerCloseBtn.addEventListener("click", closeDrawer);
@@ -2133,6 +3394,7 @@
       renderDrawer();
       renderProducts();
       if (state.modalProduct) updateModalVariantState();
+      if (el.compareModal?.classList.contains("open")) renderCompareModal();
       showToast("Quote List cleared");
     });
 
@@ -2172,6 +3434,10 @@
       if (e.key === "Escape") {
         if (state.lightboxOpen) {
           closeFullscreenLightbox();
+        } else if (el.sizeCalcModal?.classList.contains("open")) {
+          closeSizeCalculator();
+        } else if (el.compareModal?.classList.contains("open")) {
+          closeCompareModal();
         } else if (el.modal.classList.contains("open")) {
           closeModal();
         } else if (el.drawer.classList.contains("open")) {
@@ -2189,6 +3455,7 @@
       if (
         el.modal.classList.contains("open") &&
         !state.lightboxOpen &&
+        !el.sizeCalcModal?.classList.contains("open") &&
         !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName || "")
       ) {
         if (e.key === "ArrowLeft") {
@@ -2210,7 +3477,7 @@
     // Image anti-save / anti-copy deterrents (desktop right-click, drag-save & mobile long-press)
     let lastProtectToastAt = 0;
     const PROTECTED_MEDIA_SELECTOR =
-      "img, .product-media, .arrival-media, .collection-card, .modal-stage, .lightbox-stage, .modal-thumb-btn, .modal-similar-card, .drawer-thumb, .hero-media, .about-media-frame, .similar-banner-left";
+      "img, .product-media, .arrival-media, .collection-card, .modal-stage, .lightbox-stage, .modal-thumb-btn, .modal-similar-card, .drawer-thumb, .hero-media, .about-media-frame, .similar-banner-left, .compare-media, .compare-tray-thumb, .calc-preview-thumb, .calc-fit-thumb";
 
     document.addEventListener("contextmenu", (e) => {
       if (e.target.closest(PROTECTED_MEDIA_SELECTOR)) {
